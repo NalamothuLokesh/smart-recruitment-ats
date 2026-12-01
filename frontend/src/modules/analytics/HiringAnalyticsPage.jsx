@@ -1,13 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import { analyticsApi, jobsApi } from '../../api/client';
-import { 
-  BarChart3, 
-  TrendingUp, 
-  Users, 
-  Clock, 
-  CheckCircle, 
-  MailCheck, 
-  Filter, 
+import {
+  BarChart3,
+  TrendingUp,
+  Users,
+  Clock,
+  CheckCircle,
+  MailCheck,
+  Filter,
   RefreshCw,
   Percent
 } from 'lucide-react';
@@ -38,6 +38,7 @@ const getFunnelWidth = (stageCount, appliedCount) => {
 export const HiringAnalyticsPage = () => {
   const [analytics, setAnalytics] = useState(null);
   const [jobs, setJobs] = useState([]);
+  const [error, setError] = useState('');
   const [selectedJobId, setSelectedJobId] = useState('');
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
@@ -45,19 +46,27 @@ export const HiringAnalyticsPage = () => {
 
   const loadAnalytics = async () => {
     if (startDate && endDate && endDate < startDate) {
-  alert('End date cannot be earlier than start date.');
-  return;
-}
+      alert('End date cannot be earlier than start date.');
+      return;
+    }
     try {
+      setError('');
       setLoading(true);
+      const filters = {};
+
+      if (selectedJobId) filters.jobId = selectedJobId;
+      if (startDate) filters.startDate = startDate;
+      if (endDate) filters.endDate = endDate;
+
       const [analyticsRes, jobsRes] = await Promise.all([
-        analyticsApi.getSummary({ jobId: selectedJobId, startDate, endDate }),
+        analyticsApi.getSummary(filters),
         jobsApi.listJobs({ limit: 100 })
       ]);
       setAnalytics(analyticsRes.data || null);
       setJobs(jobsRes.data || []);
     } catch (err) {
       console.error('Error loading analytics:', err);
+      setError(err.message || 'Failed to load recruitment analytics.');
     } finally {
       setLoading(false);
     }
@@ -121,10 +130,15 @@ export const HiringAnalyticsPage = () => {
         </div>
       </div>
       {loading && (
-  <div className="bg-indigo-50 text-indigo-700 p-4 rounded-lg text-sm font-medium">
-    Loading recruitment analytics...
-  </div>
-)}    
+        <div className="bg-indigo-50 text-indigo-700 p-4 rounded-lg text-sm font-medium">
+          Loading recruitment analytics...
+        </div>
+      )}
+      {error && (
+        <div className="bg-red-50 text-red-700 p-4 rounded-lg text-sm font-medium">
+          {error}
+        </div>
+      )}
 
       {/* KPI Cards Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
@@ -169,8 +183,8 @@ export const HiringAnalyticsPage = () => {
           <div className="text-xs font-semibold uppercase tracking-wider text-slate-500">Email Delivery SLA</div>
           <div className="text-2xl font-extrabold text-slate-900">
             {analytics?.notifications?.total > 0
-  ? `${analytics.kpis.notificationDeliveryRate}%`
-  : 'N/A'}
+              ? `${analytics.kpis.notificationDeliveryRate}%`
+              : 'N/A'}
           </div>
           <div className="text-[11px] text-slate-400">Transactional alert health</div>
         </div>
@@ -210,9 +224,9 @@ export const HiringAnalyticsPage = () => {
               <span className="text-slate-600">{analytics?.funnel?.counts?.screening || 0} candidates</span>
             </div>
             <div className="w-full bg-slate-100 h-3 rounded-full overflow-hidden">
-              <div 
-                className="bg-blue-500 h-full rounded-full transition-all" 
-                style={{ width: getFunnelWidth(analytics?.funnel?.counts?.screening, analytics?.funnel?.counts?.applied) }} 
+              <div
+                className="bg-blue-500 h-full rounded-full transition-all"
+                style={{ width: getFunnelWidth(analytics?.funnel?.counts?.screening, analytics?.funnel?.counts?.applied) }}
               />
             </div>
           </div>
@@ -230,9 +244,9 @@ export const HiringAnalyticsPage = () => {
               <span className="text-slate-600">{analytics?.funnel?.counts?.interview || 0} candidates</span>
             </div>
             <div className="w-full bg-slate-100 h-3 rounded-full overflow-hidden">
-              <div 
-                className="bg-amber-500 h-full rounded-full transition-all" 
-               style={{ width: getFunnelWidth(analytics?.funnel?.counts?.interview, analytics?.funnel?.counts?.applied) }}
+              <div
+                className="bg-amber-500 h-full rounded-full transition-all"
+                style={{ width: getFunnelWidth(analytics?.funnel?.counts?.interview, analytics?.funnel?.counts?.applied) }}
               />
             </div>
           </div>
@@ -250,8 +264,8 @@ export const HiringAnalyticsPage = () => {
               <span className="text-slate-600">{analytics?.funnel?.counts?.selected || 0} candidates</span>
             </div>
             <div className="w-full bg-slate-100 h-3 rounded-full overflow-hidden">
-              <div 
-                className="bg-purple-500 h-full rounded-full transition-all" 
+              <div
+                className="bg-purple-500 h-full rounded-full transition-all"
                 style={{ width: getFunnelWidth(analytics?.funnel?.counts?.selected, analytics?.funnel?.counts?.applied) }}
               />
             </div>
@@ -270,8 +284,8 @@ export const HiringAnalyticsPage = () => {
               <span className="text-slate-600">{analytics?.funnel?.counts?.offered || 0} offers</span>
             </div>
             <div className="w-full bg-slate-100 h-3 rounded-full overflow-hidden">
-              <div 
-                className="bg-emerald-500 h-full rounded-full transition-all" 
+              <div
+                className="bg-emerald-500 h-full rounded-full transition-all"
                 style={{ width: getFunnelWidth(analytics?.funnel?.counts?.offered, analytics?.funnel?.counts?.applied) }}
               />
             </div>

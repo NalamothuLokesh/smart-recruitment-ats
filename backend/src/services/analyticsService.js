@@ -21,9 +21,9 @@ class AnalyticsService {
     }
 
     if (endDate) {
-      appConditions.push('a.applied_at <= ?');
-      params.push(endDate);
-    }
+  appConditions.push('a.applied_at < DATE_ADD(?, INTERVAL 1 DAY)');
+  params.push(endDate);
+}
 
     const appWhere = appConditions.length > 0 ? `WHERE ${appConditions.join(' AND ')}` : '';
 
