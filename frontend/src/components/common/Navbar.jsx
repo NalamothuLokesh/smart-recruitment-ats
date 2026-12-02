@@ -19,6 +19,7 @@ import {
   Gift
 } from 'lucide-react';
 import ThemeToggle from './ThemeToggle';
+import NotificationCenter from './NotificationCenter';
 
 export default function Navbar({ onOpenPalette, onToggleMobileSidebar }) {
   const { user, isAuthenticated, isHR, isAdmin, isCandidate, logout } = useAuth();
@@ -67,15 +68,17 @@ export default function Navbar({ onOpenPalette, onToggleMobileSidebar }) {
   return (
     <header className="navbar">
       <div className="navbar-left">
-        {/* Mobile Sidebar Hamburger Toggle */}
-        <button
-          type="button"
-          className="nav-mobile-toggle"
-          onClick={onToggleMobileSidebar}
-          aria-label="Toggle navigation drawer"
-        >
-          <Menu size={20} />
-        </button>
+        {/* Mobile Sidebar Hamburger Toggle (Hidden for Admin/HR top-nav layout) */}
+        {!isAdmin && !isHR && (
+          <button
+            type="button"
+            className="nav-mobile-toggle"
+            onClick={onToggleMobileSidebar}
+            aria-label="Toggle navigation drawer"
+          >
+            <Menu size={20} />
+          </button>
+        )}
 
         {/* Brand Emblem */}
         <Link to={isAdmin ? '/admin' : isHR ? '/pipeline' : '/jobs'} className="nav-brand">
@@ -137,6 +140,22 @@ export default function Navbar({ onOpenPalette, onToggleMobileSidebar }) {
             </Link>
 
             <Link
+              to="/interviews"
+              className={`nav-link ${isActive('/interviews') ? 'nav-link-active' : ''}`}
+            >
+              <Calendar size={15} />
+              <span>Interviews</span>
+            </Link>
+
+            <Link
+              to="/offers"
+              className={`nav-link ${isActive('/offers') ? 'nav-link-active' : ''}`}
+            >
+              <Gift size={15} />
+              <span>Offers</span>
+            </Link>
+
+            <Link
               to="/analytics"
               className={`nav-link ${isActive('/analytics') ? 'nav-link-active' : ''}`}
             >
@@ -177,6 +196,14 @@ export default function Navbar({ onOpenPalette, onToggleMobileSidebar }) {
             </Link>
 
             <Link
+              to="/admin/audit"
+              className={`nav-link ${isActive('/admin/audit') ? 'nav-link-active' : ''}`}
+            >
+              <Activity size={15} />
+              <span>Audit Logs</span>
+            </Link>
+
+            <Link
               to="/hr/jobs"
               className={`nav-link ${isActive('/hr/jobs') ? 'nav-link-active' : ''}`}
             >
@@ -198,6 +225,9 @@ export default function Navbar({ onOpenPalette, onToggleMobileSidebar }) {
 
         {/* Theme Toggle (Dark / Light) */}
         <ThemeToggle />
+
+        {/* Notification Center Bell */}
+        <NotificationCenter />
 
         {/* User Dropdown / Guest Auth CTA */}
         {isAuthenticated ? (

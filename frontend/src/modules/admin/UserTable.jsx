@@ -33,6 +33,9 @@ export const UserTable = ({
   loading = false,
   togglingUserId = null,
   onResetFilters,
+  selectedIds = [],
+  onToggleSelect,
+  onToggleSelectAllPage,
 }) => {
   const getSortIcon = (field) => {
     if (sortField !== field) {
@@ -69,6 +72,15 @@ export const UserTable = ({
         <table className="admin-table" aria-label="Users Directory Table">
           <thead>
             <tr>
+              <th scope="col" style={{ width: '44px' }} className="text-center">
+                <input
+                  type="checkbox"
+                  aria-label="Select all users on current page"
+                  checked={users.length > 0 && users.every((u) => selectedIds.includes(u.id))}
+                  onChange={(e) => onToggleSelectAllPage && onToggleSelectAllPage(e.target.checked)}
+                  className="w-4 h-4 rounded border-border bg-background text-primary focus:ring-primary cursor-pointer"
+                />
+              </th>
               <th scope="col" style={{ width: '80px' }}>User ID</th>
               <th
                 scope="col"
@@ -105,6 +117,9 @@ export const UserTable = ({
               // Loading Skeleton Rows
               Array.from({ length: Math.min(pageSize, 5) }).map((_, idx) => (
                 <tr key={`skeleton-${idx}`} className="animate-pulse">
+                  <td className="py-4 px-3 text-center">
+                    <div className="h-4 w-4 bg-muted rounded mx-auto" />
+                  </td>
                   <td className="py-4 px-4">
                     <div className="h-4 w-10 bg-muted rounded" />
                   </td>
@@ -140,7 +155,7 @@ export const UserTable = ({
             ) : users.length === 0 ? (
               // Empty State
               <tr>
-                <td colSpan={7} className="py-12 text-center">
+                <td colSpan={8} className="py-12 text-center">
                   <div className="max-w-sm mx-auto flex flex-col items-center justify-center">
                     <div className="w-12 h-12 rounded-full bg-muted flex items-center justify-center text-muted-foreground mb-3">
                       <UserX className="w-6 h-6" />
@@ -183,8 +198,23 @@ export const UserTable = ({
 
                 const isToggling = togglingUserId === u.id;
 
+                const isSelected = selectedIds.includes(u.id);
+
                 return (
-                  <tr key={u.id} className="hover:bg-muted/50 transition-colors">
+                  <tr
+                    key={u.id}
+                    className={`hover:bg-muted/50 transition-colors ${isSelected ? 'bg-primary/5' : ''}`}
+                  >
+                    {/* Selection Checkbox */}
+                    <td className="text-center">
+                      <input
+                        type="checkbox"
+                        aria-label={`Select user ${u.full_name}`}
+                        checked={isSelected}
+                        onChange={() => onToggleSelect && onToggleSelect(u.id)}
+                        className="w-4 h-4 rounded border-border bg-background text-primary focus:ring-primary cursor-pointer"
+                      />
+                    </td>
                     {/* User ID */}
                     <td className="font-mono text-xs text-muted-foreground font-semibold">
                       #{u.id}

@@ -38,6 +38,7 @@ import AdminInterviewScheduler from './AdminInterviewScheduler';
 import AdminOfferGenerator from './AdminOfferGenerator';
 import AdminOnboardingTracker from './AdminOnboardingTracker';
 import AdminRbacVerification from './AdminRbacVerification';
+import AdminOperationsTools from './AdminOperationsTools';
 import './admin.css';
 
 // Baseline fallback dataset for offline/mock development mode
@@ -231,7 +232,7 @@ export const AdminDashboard = () => {
     if (location.pathname === '/admin/users') return 'users';
     const params = new URLSearchParams(location.search);
     const qTab = params.get('tab');
-    if (qTab && ['overview', 'users', 'activity', 'interviews', 'offers', 'rbac', 'provision'].includes(qTab)) {
+    if (qTab && ['overview', 'users', 'activity', 'interviews', 'offers', 'rbac', 'ops', 'provision'].includes(qTab)) {
       return qTab;
     }
     return 'overview';
@@ -443,9 +444,200 @@ export const AdminDashboard = () => {
   const openJobsCount = jobs.filter((j) => j.status === 'PUBLISHED').length;
   const totalJobsCount = jobs.length;
 
+  const isDedicatedUsersPage = location.pathname === '/admin/users';
+  const isDedicatedAuditPage = location.pathname === '/admin/audit';
+  const isAdminConsolePage = !isDedicatedUsersPage && !isDedicatedAuditPage;
+
+  // Audit-specific KPIs
+  const totalActivities = auditLogs.length;
+  const todayStr = new Date().toDateString();
+  const todaysActivities = auditLogs.filter(
+    (log) => log.changed_at && new Date(log.changed_at).toDateString() === todayStr
+  ).length;
+  const loginEventsCount = auditLogs.filter((log) =>
+    /login|auth|session|sign/i.test(`${log.to_stage || ''} ${log.from_stage || ''} ${log.notes || ''}`)
+  ).length;
+  const securityEventsCount = auditLogs.filter((log) =>
+    /role|deactivat|active|security|access|admin|rbac/i.test(
+      `${log.to_stage || ''} ${log.from_stage || ''} ${log.job_title || ''} ${log.notes || ''}`
+    )
+  ).length;
+
   return (
     <div className="admin-module-container space-y-8 animate-fadeIn">
-      {/* ── Top Executive Header ────────────────────────────────────────────── */}
+      {/* ── Dedicated Users Page Header & KPIs ──────────────────────────────── */}
+      {isDedicatedUsersPage && (
+        <>
+          <div className="flex flex-col md:flex-row md:items-center md:justify-between pb-6 border-b border-border gap-4">
+            <div className="flex items-center gap-3">
+              <div className="w-11 h-11 rounded-xl bg-indigo-500/15 border border-indigo-500/30 text-indigo-400 flex items-center justify-center shadow-sm">
+                <Users className="w-6 h-6 text-primary" />
+              </div>
+              <div>
+                <h1 className="text-2xl font-extrabold text-foreground tracking-tight">
+                  User Management
+                </h1>
+                <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">
+                  Manage system users, roles and account access.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                onClick={loadUsers}
+                disabled={loading}
+                className="btn btn-outline btn-sm flex items-center gap-1.5"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
+                <span>Refresh</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => handleTabChange('provision')}
+                className="btn btn-primary btn-sm flex items-center gap-1.5 shadow-sm"
+              >
+                <UserPlus className="w-4 h-4" />
+                <span>+ Add User</span>
+              </button>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="admin-kpi-card kpi-total">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Total Users</span>
+                <div className="admin-kpi-icon-wrap bg-indigo-500/10 text-indigo-400">
+                  <Users className="w-5 h-5" />
+                </div>
+              </div>
+              <div className="mt-2 text-3xl font-extrabold text-foreground">{totalUsers}</div>
+              <p className="text-[11px] text-muted-foreground mt-1">All registered accounts</p>
+            </div>
+
+            <div className="admin-kpi-card kpi-active">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Active Users</span>
+                <div className="admin-kpi-icon-wrap bg-emerald-500/10 text-emerald-400">
+                  <UserCheck className="w-5 h-5" />
+                </div>
+              </div>
+              <div className="mt-2 flex items-baseline gap-2">
+                <span className="text-3xl font-extrabold text-foreground">{activeUsers}</span>
+                <span className="text-xs font-semibold px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+                  {activePercentage}%
+                </span>
+              </div>
+              <p className="text-[11px] text-muted-foreground mt-1">Authorized & active</p>
+            </div>
+
+            <div className="admin-kpi-card kpi-inactive">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Inactive Users</span>
+                <div className="admin-kpi-icon-wrap bg-rose-500/10 text-rose-400">
+                  <UserX className="w-5 h-5" />
+                </div>
+              </div>
+              <div className="mt-2 text-3xl font-extrabold text-foreground">{inactiveUsers}</div>
+              <p className="text-[11px] text-muted-foreground mt-1">Suspended or deactivated</p>
+            </div>
+
+            <div className="admin-kpi-card kpi-breakdown">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Admins</span>
+                <div className="admin-kpi-icon-wrap bg-purple-500/10 text-purple-400">
+                  <ShieldCheck className="w-5 h-5" />
+                </div>
+              </div>
+              <div className="mt-2 text-3xl font-extrabold text-foreground">{adminCount}</div>
+              <p className="text-[11px] text-muted-foreground mt-1">System administrators</p>
+            </div>
+          </div>
+        </>
+      )}
+
+      {/* ── Dedicated Audit Logs Page Header & KPIs ─────────────────────────── */}
+      {isDedicatedAuditPage && (
+        <>
+          <div className="flex flex-col md:flex-row md:items-center md:justify-between pb-6 border-b border-border gap-4">
+            <div className="flex items-center gap-3">
+              <div className="w-11 h-11 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 flex items-center justify-center shadow-sm">
+                <Activity className="w-6 h-6" />
+              </div>
+              <div>
+                <h1 className="text-2xl font-extrabold text-foreground tracking-tight">
+                  System Audit Logs
+                </h1>
+                <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">
+                  Monitor and review important activities across the ATS platform.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                onClick={loadAuditLogs}
+                disabled={loading}
+                className="btn btn-outline btn-sm flex items-center gap-1.5"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
+                <span>Refresh Logs</span>
+              </button>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="admin-kpi-card kpi-total">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Total Activities</span>
+                <div className="admin-kpi-icon-wrap bg-indigo-500/10 text-indigo-400">
+                  <Activity className="w-5 h-5" />
+                </div>
+              </div>
+              <div className="mt-2 text-3xl font-extrabold text-foreground">{totalActivities}</div>
+              <p className="text-[11px] text-muted-foreground mt-1">Recorded platform events</p>
+            </div>
+
+            <div className="admin-kpi-card kpi-active">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Today&apos;s Activities</span>
+                <div className="admin-kpi-icon-wrap bg-emerald-500/10 text-emerald-400">
+                  <Clock className="w-5 h-5" />
+                </div>
+              </div>
+              <div className="mt-2 text-3xl font-extrabold text-foreground">{todaysActivities}</div>
+              <p className="text-[11px] text-muted-foreground mt-1">Events logged today</p>
+            </div>
+
+            <div className="admin-kpi-card kpi-hr">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Login Events</span>
+                <div className="admin-kpi-icon-wrap bg-blue-500/10 text-blue-400">
+                  <KeyRound className="w-5 h-5" />
+                </div>
+              </div>
+              <div className="mt-2 text-3xl font-extrabold text-foreground">{loginEventsCount}</div>
+              <p className="text-[11px] text-muted-foreground mt-1">Authentication & session logs</p>
+            </div>
+
+            <div className="admin-kpi-card kpi-inactive">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Security Events</span>
+                <div className="admin-kpi-icon-wrap bg-rose-500/10 text-rose-400">
+                  <ShieldAlert className="w-5 h-5" />
+                </div>
+              </div>
+              <div className="mt-2 text-3xl font-extrabold text-foreground">{securityEventsCount}</div>
+              <p className="text-[11px] text-muted-foreground mt-1">Role, status & access changes</p>
+            </div>
+          </div>
+        </>
+      )}
+
+      {/* ── Top Executive Header (Admin Console Only) ───────────────────────── */}
+      {isAdminConsolePage && (
       <div className="flex flex-col md:flex-row md:items-center md:justify-between pb-6 border-b border-border gap-4">
         <div>
           <div className="flex items-center gap-2.5">
@@ -572,6 +764,18 @@ export const AdminDashboard = () => {
             </button>
             <button
               type="button"
+              onClick={() => handleTabChange('ops')}
+              className={`px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-colors flex items-center gap-1.5 ${
+                activeTab === 'ops'
+                  ? 'bg-card text-foreground shadow-sm'
+                  : 'text-muted-foreground hover:text-foreground'
+              }`}
+            >
+              <BarChart3 className="w-3.5 h-3.5" />
+              <span>Reports & Tools</span>
+            </button>
+            <button
+              type="button"
               onClick={() => handleTabChange('provision')}
               className={`px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-colors flex items-center gap-1.5 ${
                 activeTab === 'provision'
@@ -585,6 +789,7 @@ export const AdminDashboard = () => {
           </div>
         </div>
       </div>
+      )}
 
       {/* Dismissible Banner Notification */}
       {bannerNotice && (
@@ -603,8 +808,10 @@ export const AdminDashboard = () => {
         </div>
       )}
 
-      {/* ── Admin Quick Actions (Requirement 5) ───────────────────────────── */}
-      <div className="p-4 rounded-xl bg-card border border-border shadow-sm">
+      {/* ── Admin Quick Actions & 6-Card KPI Grid (Admin Console Only) ──────── */}
+      {isAdminConsolePage && (
+        <>
+          <div className="p-4 rounded-xl bg-card border border-border shadow-sm">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-3 border-b border-border/60">
           <div className="flex items-center gap-2">
             <Sparkles className="w-4 h-4 text-primary" />
@@ -829,6 +1036,8 @@ export const AdminDashboard = () => {
           </p>
         </div>
       </div>
+        </>
+      )}
 
       {/* ── TAB 0: Executive Overview Landing Page ─────────────────────────── */}
       {activeTab === 'overview' && (
@@ -1143,6 +1352,11 @@ export const AdminDashboard = () => {
       {/* ── TAB 5: Live RBAC Route & Security Verification (W4 Requirements) ── */}
       {activeTab === 'rbac' && (
         <AdminRbacVerification />
+      )}
+
+      {/* ── TAB 5B: Operations, Reports & Intelligence (Features G–J) ──────── */}
+      {activeTab === 'ops' && (
+        <AdminOperationsTools users={users} auditLogs={auditLogs} />
       )}
 
       {/* ── TAB 6: Provision Staff Account ──────────────────────────────────── */}

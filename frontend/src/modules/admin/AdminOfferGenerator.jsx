@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { offersApi, applicationsApi } from '../../api/client';
+import { useAuth } from '../../context/AuthContext';
 import {
   Gift,
   FileText,
@@ -18,7 +19,10 @@ import {
   Download,
   Printer,
   Search,
-  Loader2
+  Loader2,
+  ShieldCheck,
+  Send,
+  AlertTriangle
 } from 'lucide-react';
 
 const DEFAULT_TERMS = `1. Employment is at-will and contingent upon successful verification of identity, educational credentials, and background check.
@@ -43,6 +47,7 @@ NovaTech Innovations Inc. is thrilled to extend this formal offer of employment 
 Please review the terms above and submit your decision via your Smart ATS candidate portal.`;
 
 export const AdminOfferGenerator = ({ className = '' }) => {
+  const { user: currentUser, isAdmin } = useAuth();
   const [selectedCandidates, setSelectedCandidates] = useState([]);
   const [existingOffers, setExistingOffers] = useState([]);
   const [lookupId, setLookupId] = useState('1');
@@ -50,6 +55,9 @@ export const AdminOfferGenerator = ({ className = '' }) => {
   const [submitting, setSubmitting] = useState(false);
   const [isGenerating, setIsGenerating] = useState(false);
   const [viewingOffer, setViewingOffer] = useState(null);
+  const [rejectingOffer, setRejectingOffer] = useState(null);
+  const [rejectionReason, setRejectionReason] = useState('');
+  const [approvalMeta, setApprovalMeta] = useState({}); // { [offerId]: { stage, reason, history: [] } }
   const [feedbackMsg, setFeedbackMsg] = useState({ text: '', type: 'success' });
 
   const defaultValidity = () => {
@@ -68,6 +76,41 @@ export const AdminOfferGenerator = ({ className = '' }) => {
     terms: DEFAULT_TERMS,
     offerLetterContent: DEFAULT_OFFER_TEMPLATE
   });
+
+  const getWorkflowStage = (offer) => {
+    const meta = approvalMeta[offer.id];
+    if (meta?.stage) return meta.stage;
+    if (offer.status === 'ISSUED') return 'SENT';
+    return offer.status || 'DRAFT';
+  };
+
+  const transitionApprovalStage = (offer, nextStage, note = '') => {
+    if (['APPROVED', 'REJECTED'].includes(nextStage) && !isAdmin) {
+      showToast('Permission denied: Only System Administrators can approve or reject offers.', 'error');
+      return;
+    }
+    const actor = currentUser?.fullName || currentUser?.email || 'Operator';
+    const entry = {
+      id: Date.now(),
+      stage: nextStage,
+      actor,
+      role: currentUser?.role || 'HR',
+      timestamp: new Date().toISOString(),
+      note
+    };
+    setApprovalMeta((prev) => {
+      const existing = prev[offer.id] || { history: [] };
+      return {
+        ...prev,
+        [offer.id]: {
+          stage: nextStage,
+          reason: nextStage === 'REJECTED' ? note : existing.reason,
+          history: [entry, ...(existing.history || [])]
+        }
+      };
+    });
+    showToast(`Offer #${offer.id} moved to ${nextStage.replace('_', ' ')}.`);
+  };
 
   const loadData = async () => {
     try {
@@ -373,12 +416,18 @@ export const AdminOfferGenerator = ({ className = '' }) => {
                   </td>
                 </tr>
               ) : (
-                existingOffers.map((offer) => (
+                existingOffers.map((offer) => {
+                  const stage = getWorkflowStage(offer);
+                  const meta = approvalMeta[offer.id];
+                  return (
                   <tr key={offer.id} className="hover:bg-muted/50 transition-colors">
                     <td className="font-mono text-xs text-muted-foreground">#{offer.id}</td>
                     <td>
                       <div className="font-semibold text-foreground text-xs sm:text-sm">{offer.candidate_name}</div>
                       <div className="text-[11px] text-muted-foreground">{offer.job_title}</div>
+                      {meta?.reason && stage === 'REJECTED' && (
+                        <div className="text-[10px] text-rose-400 mt-0.5">Reason: {meta.reason}</div>
+                      )}
                     </td>
                     <td className="font-mono text-xs font-bold text-emerald-400">
                       ${Number(offer.salary_offered || 0).toLocaleString()} / yr
@@ -389,23 +438,65 @@ export const AdminOfferGenerator = ({ className = '' }) => {
                     <td>
                       <span
                         className={`text-xs font-semibold px-2.5 py-0.5 rounded-full border inline-flex items-center gap-1 ${
-                          offer.status === 'ACCEPTED'
+                          stage === 'ACCEPTED' || stage === 'APPROVED'
                             ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
-                            : offer.status === 'ISSUED'
+                            : stage === 'SENT' || stage === 'ISSUED'
                             ? 'bg-blue-500/15 text-blue-400 border-blue-500/30'
-                            : offer.status === 'DECLINED'
+                            : stage === 'PENDING_APPROVAL'
+                            ? 'bg-amber-500/15 text-amber-400 border-amber-500/30'
+                            : stage === 'DECLINED' || stage === 'REJECTED'
                             ? 'bg-rose-500/15 text-rose-400 border-rose-500/30'
                             : 'bg-muted text-muted-foreground border-border'
                         }`}
                       >
-                        {offer.status === 'ACCEPTED' && <CheckCircle2 className="w-3 h-3" />}
-                        {offer.status === 'ISSUED' && <Clock className="w-3 h-3" />}
-                        {offer.status === 'DECLINED' && <XCircle className="w-3 h-3" />}
-                        <span>{offer.status}</span>
+                        {(stage === 'ACCEPTED' || stage === 'APPROVED') && <CheckCircle2 className="w-3 h-3" />}
+                        {(stage === 'SENT' || stage === 'ISSUED' || stage === 'PENDING_APPROVAL') && <Clock className="w-3 h-3" />}
+                        {(stage === 'DECLINED' || stage === 'REJECTED') && <XCircle className="w-3 h-3" />}
+                        <span>{stage.replace('_', ' ')}</span>
                       </span>
                     </td>
                     <td className="text-right whitespace-nowrap">
-                      <div className="inline-flex items-center gap-1.5">
+                      <div className="inline-flex items-center gap-1.5 flex-wrap justify-end">
+                        {stage === 'DRAFT' && (
+                          <button
+                            type="button"
+                            onClick={() => transitionApprovalStage(offer, 'PENDING_APPROVAL', 'Submitted for Admin approval')}
+                            className="px-2.5 py-1 text-xs font-semibold rounded-lg border border-amber-500/30 bg-amber-500/15 hover:bg-amber-500/25 text-amber-400 transition-all"
+                          >
+                            Submit for Approval
+                          </button>
+                        )}
+                        {stage === 'PENDING_APPROVAL' && isAdmin && (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => transitionApprovalStage(offer, 'APPROVED', 'Approved by System Admin')}
+                              className="px-2.5 py-1 text-xs font-semibold rounded-lg border border-emerald-500/30 bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-400 transition-all"
+                            >
+                              Approve
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setRejectingOffer(offer);
+                                setRejectionReason('');
+                              }}
+                              className="px-2.5 py-1 text-xs font-semibold rounded-lg border border-rose-500/30 bg-rose-500/15 hover:bg-rose-500/25 text-rose-400 transition-all"
+                            >
+                              Reject
+                            </button>
+                          </>
+                        )}
+                        {stage === 'APPROVED' && (
+                          <button
+                            type="button"
+                            onClick={() => transitionApprovalStage(offer, 'SENT', 'Offer dispatched to candidate')}
+                            className="px-2.5 py-1 text-xs font-semibold rounded-lg border border-blue-500/30 bg-blue-500/15 hover:bg-blue-500/25 text-blue-400 transition-all inline-flex items-center gap-1"
+                          >
+                            <Send className="w-3 h-3" />
+                            <span>Send Offer</span>
+                          </button>
+                        )}
                         <button
                           type="button"
                           onClick={() => setViewingOffer(offer)}
@@ -426,12 +517,60 @@ export const AdminOfferGenerator = ({ className = '' }) => {
                       </div>
                     </td>
                   </tr>
-                ))
+                  );
+                })
               )}
             </tbody>
           </table>
         </div>
       </div>
+
+      {/* ── Offer Rejection Reason Modal ───────────────────────────────────── */}
+      {rejectingOffer && (
+        <div className="admin-modal-backdrop" role="dialog" aria-modal="true">
+          <div className="admin-modal-dialog max-w-md">
+            <div className="admin-modal-header bg-rose-500/10 border-b border-rose-500/20">
+              <div className="flex items-center gap-2 text-rose-400">
+                <AlertTriangle className="w-4 h-4" />
+                <h3 className="text-base font-bold text-foreground">Reject Offer #{rejectingOffer.id}</h3>
+              </div>
+              <button type="button" onClick={() => setRejectingOffer(null)} className="text-muted-foreground hover:text-foreground">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (!rejectionReason.trim()) return;
+                transitionApprovalStage(rejectingOffer, 'REJECTED', rejectionReason.trim());
+                setRejectingOffer(null);
+              }}
+            >
+              <div className="admin-modal-body space-y-3">
+                <p className="text-xs text-muted-foreground">
+                  Provide a clear justification for rejecting the offer for <strong className="text-foreground">{rejectingOffer.candidate_name}</strong>.
+                </p>
+                <textarea
+                  rows={3}
+                  required
+                  value={rejectionReason}
+                  onChange={(e) => setRejectionReason(e.target.value)}
+                  placeholder="e.g. Base compensation exceeds approved band for this level..."
+                  className="w-full px-3 py-2 rounded-lg text-xs bg-background border border-border text-foreground outline-none focus:ring-1 focus:ring-primary"
+                />
+                <div className="flex justify-end gap-2 pt-2">
+                  <button type="button" onClick={() => setRejectingOffer(null)} className="btn btn-outline btn-sm">
+                    Cancel
+                  </button>
+                  <button type="submit" className="btn btn-sm bg-rose-600 hover:bg-rose-700 text-white font-semibold">
+                    Confirm Rejection
+                  </button>
+                </div>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
 
       {/* ── Generate Offer Modal with Live Split-Screen Preview ────────────── */}
       {isGenerating && (

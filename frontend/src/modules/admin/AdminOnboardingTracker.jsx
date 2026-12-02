@@ -23,6 +23,8 @@ export const AdminOnboardingTracker = ({ activeOfferId = 1, className = '' }) =>
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState('');
   const [togglingTaskId, setTogglingTaskId] = useState(null);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [taskFilter, setTaskFilter] = useState('ALL'); // 'ALL' | 'COMPLETED' | 'PENDING' | 'OVERDUE'
   const [feedbackMsg, setFeedbackMsg] = useState({ text: '', type: 'success' });
 
   const loadOnboarding = async (targetId = selectedOfferId) => {
@@ -88,6 +90,23 @@ export const AdminOnboardingTracker = ({ activeOfferId = 1, className = '' }) =>
   const totalTasks = tasks.length;
   const completedTasks = tasks.filter((t) => t.is_completed).length;
   const progressPercent = totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0;
+  const now = new Date();
+  const overdueTasks = tasks.filter((t) => !t.is_completed && t.due_date && new Date(t.due_date) < now);
+  const docTasks = tasks.filter((t) => /document|id|tax|agreement|verification/i.test(t.task_title || ''));
+  const verifiedDocsCount = docTasks.filter((t) => t.is_completed).length;
+  const pendingDocsCount = docTasks.length - verifiedDocsCount;
+
+  const filteredTasks = tasks.filter((t) => {
+    const isOverdue = !t.is_completed && t.due_date && new Date(t.due_date) < now;
+    if (taskFilter === 'COMPLETED' && !t.is_completed) return false;
+    if (taskFilter === 'PENDING' && t.is_completed) return false;
+    if (taskFilter === 'OVERDUE' && !isOverdue) return false;
+    if (searchQuery.trim()) {
+      const q = searchQuery.toLowerCase().trim();
+      if (!(t.task_title || '').toLowerCase().includes(q)) return false;
+    }
+    return true;
+  });
 
   return (
     <div className={`space-y-6 ${className}`}>
@@ -161,6 +180,91 @@ export const AdminOnboardingTracker = ({ activeOfferId = 1, className = '' }) =>
           >
             Dismiss
           </button>
+        </div>
+      )}
+
+      {/* Progress Summary Cards */}
+      {offer && (
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div className="p-3.5 rounded-xl bg-card border border-border shadow-sm">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground block">
+              Overall Completion
+            </span>
+            <div className="mt-1 flex items-baseline gap-2">
+              <span className="text-2xl font-extrabold text-primary">{progressPercent}%</span>
+              <span className="text-[11px] text-muted-foreground">({completedTasks}/{totalTasks} tasks)</span>
+            </div>
+          </div>
+
+          <div className="p-3.5 rounded-xl bg-card border border-border shadow-sm">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground block">
+              Document Verification
+            </span>
+            <div className="mt-1 flex items-baseline gap-2">
+              <span className="text-2xl font-extrabold text-emerald-400">{verifiedDocsCount}</span>
+              <span className="text-[11px] text-muted-foreground">verified · {pendingDocsCount} pending</span>
+            </div>
+          </div>
+
+          <div className="p-3.5 rounded-xl bg-card border border-border shadow-sm">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground block">
+              Overdue Milestones
+            </span>
+            <div className="mt-1 flex items-baseline gap-2">
+              <span className={`text-2xl font-extrabold ${overdueTasks.length > 0 ? 'text-rose-400' : 'text-foreground'}`}>
+                {overdueTasks.length}
+              </span>
+              <span className="text-[11px] text-muted-foreground">past due date</span>
+            </div>
+          </div>
+
+          <div className="p-3.5 rounded-xl bg-card border border-border shadow-sm">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground block">
+              Joining Confirmation
+            </span>
+            <div className="mt-1">
+              <span className={`text-xs font-bold px-2 py-0.5 rounded-full border ${
+                offer.status === 'ACCEPTED'
+                  ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
+                  : 'bg-amber-500/15 text-amber-400 border-amber-500/30'
+              }`}>
+                {offer.status === 'ACCEPTED' ? 'Confirmed' : `Offer ${offer.status}`}
+              </span>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Search & Status Filter Bar */}
+      {offer && (
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex bg-muted p-0.5 rounded-lg border border-border text-xs w-fit">
+            {[
+              { id: 'ALL', label: `All (${totalTasks})` },
+              { id: 'COMPLETED', label: `Completed (${completedTasks})` },
+              { id: 'PENDING', label: `Pending (${totalTasks - completedTasks})` },
+              { id: 'OVERDUE', label: `Overdue (${overdueTasks.length})` }
+            ].map((f) => (
+              <button
+                key={f.id}
+                type="button"
+                onClick={() => setTaskFilter(f.id)}
+                className={`px-2.5 py-1 rounded-md font-semibold transition-colors ${
+                  taskFilter === f.id ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'
+                }`}
+              >
+                {f.label}
+              </button>
+            ))}
+          </div>
+
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Filter checklist tasks..."
+            className="px-3 py-1.5 rounded-lg text-xs bg-background border border-border text-foreground outline-none focus:ring-1 focus:ring-primary sm:w-64"
+          />
         </div>
       )}
 

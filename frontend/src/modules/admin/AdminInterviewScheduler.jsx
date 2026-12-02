@@ -21,7 +21,11 @@ import {
   Eye,
   AlertTriangle,
   Loader2,
-  MessageSquare
+  MessageSquare,
+  ChevronLeft,
+  ChevronRight,
+  LayoutList,
+  CalendarDays
 } from 'lucide-react';
 
 // Helper to serialize structured scorecard into backend's feedbackNotes string
@@ -79,7 +83,10 @@ export const AdminInterviewScheduler = ({ className = '' }) => {
   const [evaluatingInterview, setEvaluatingInterview] = useState(null);
   const [viewingFeedback, setViewingFeedback] = useState(null);
 
-  // Filters
+  // Filters & Calendar View
+  const [viewMode, setViewMode] = useState('list'); // 'list' | 'month' | 'week'
+  const [calendarDate, setCalendarDate] = useState(() => new Date());
+  const [selectedCalendarEvent, setSelectedCalendarEvent] = useState(null);
   const [timeScope, setTimeScope] = useState('ALL'); // 'ALL' | 'UPCOMING' | 'PAST'
   const [statusFilter, setStatusFilter] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
@@ -161,6 +168,44 @@ export const AdminInterviewScheduler = ({ className = '' }) => {
     [candidatesInInterview, scheduleForm.applicationId]
   );
 
+  // Detect scheduling conflicts against existing non-cancelled interviews
+  const schedulingConflict = useMemo(() => {
+    if (!scheduleForm.scheduledAt) return null;
+    const proposedStart = new Date(scheduleForm.scheduledAt).getTime();
+    if (Number.isNaN(proposedStart)) return null;
+    const durationMs = (parseInt(scheduleForm.durationMinutes, 10) || 45) * 60000;
+    const proposedEnd = proposedStart + durationMs;
+
+    for (const item of interviews) {
+      if (editingInterview && item.id === editingInterview.id) continue;
+      if (item.status === 'CANCELLED') continue;
+
+      const existingStart = new Date(item.scheduled_at).getTime();
+      if (Number.isNaN(existingStart)) continue;
+      const existingEnd = existingStart + (item.duration_minutes || 45) * 60000;
+
+      const overlaps = proposedStart < existingEnd && proposedEnd > existingStart;
+      if (!overlaps) continue;
+
+      const sameInterviewer =
+        scheduleForm.interviewerId &&
+        item.interviewer_id &&
+        String(item.interviewer_id) === String(scheduleForm.interviewerId);
+      const sameCandidate =
+        scheduleForm.applicationId &&
+        item.application_id &&
+        String(item.application_id) === String(scheduleForm.applicationId);
+
+      if (sameInterviewer) {
+        return `Interviewer conflict: ${item.interviewer_name || 'Selected interviewer'} already has an interview with ${item.candidate_name} at ${new Date(item.scheduled_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}.`;
+      }
+      if (sameCandidate) {
+        return `Candidate conflict: ${item.candidate_name} already has an interview scheduled at ${new Date(item.scheduled_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}.`;
+      }
+    }
+    return null;
+  }, [interviews, scheduleForm.scheduledAt, scheduleForm.durationMinutes, scheduleForm.interviewerId, scheduleForm.applicationId, editingInterview]);
+
   // Schedule or Reschedule Submit
   const handleScheduleSubmit = async (e) => {
     e.preventDefault();
@@ -168,6 +213,11 @@ export const AdminInterviewScheduler = ({ className = '' }) => {
 
     if (!scheduleForm.scheduledAt) {
       showToast('Please select a valid date and time.', 'error');
+      return;
+    }
+
+    if (schedulingConflict) {
+      showToast(schedulingConflict, 'error');
       return;
     }
 
@@ -460,19 +510,211 @@ export const AdminInterviewScheduler = ({ className = '' }) => {
           </select>
         </div>
 
-        <div className="relative w-full md:w-80">
-          <Search className="w-4 h-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-          <input
-            type="text"
-            placeholder="Search candidate, job, or interviewer..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pl-9 pr-3 py-1.5 text-xs sm:text-sm rounded-lg bg-background border border-border text-foreground outline-none focus:ring-1 focus:ring-primary"
-          />
+        <div className="flex items-center gap-2 flex-wrap">
+          <div className="flex bg-muted p-0.5 rounded-lg border border-border text-xs">
+            {[
+              { id: 'list', label: 'List', icon: LayoutList },
+              { id: 'month', label: 'Month', icon: Calendar },
+              { id: 'week', label: 'Week', icon: CalendarDays }
+            ].map((v) => {
+              const Icon = v.icon;
+              return (
+                <button
+                  key={v.id}
+                  type="button"
+                  onClick={() => setViewMode(v.id)}
+                  className={`px-2.5 py-1.5 rounded-md font-semibold transition-colors flex items-center gap-1 ${
+                    viewMode === v.id ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'
+                  }`}
+                >
+                  <Icon className="w-3.5 h-3.5" />
+                  <span>{v.label}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="relative w-full md:w-64">
+            <Search className="w-4 h-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="text"
+              placeholder="Search candidate, job, or interviewer..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="w-full pl-9 pr-3 py-1.5 text-xs sm:text-sm rounded-lg bg-background border border-border text-foreground outline-none focus:ring-1 focus:ring-primary"
+            />
+          </div>
         </div>
       </div>
 
+      {/* ── Smart Calendar View (Monthly / Weekly) ───────────────────────────── */}
+      {viewMode !== 'list' && (
+        <div className="p-4 rounded-2xl bg-card border border-border shadow-sm space-y-4 animate-fadeIn">
+          <div className="flex items-center justify-between">
+            <h3 className="text-sm font-bold text-foreground">
+              {viewMode === 'month'
+                ? calendarDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
+                : `Week of ${(() => {
+                    const start = new Date(calendarDate);
+                    start.setDate(calendarDate.getDate() - calendarDate.getDay());
+                    return start.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+                  })()}`}
+            </h3>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => {
+                  const d = new Date(calendarDate);
+                  if (viewMode === 'month') d.setMonth(d.getMonth() - 1);
+                  else d.setDate(d.getDate() - 7);
+                  setCalendarDate(d);
+                }}
+                className="p-1.5 rounded-lg border border-border bg-background hover:bg-muted text-foreground"
+                aria-label="Previous period"
+              >
+                <ChevronLeft className="w-4 h-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setCalendarDate(new Date())}
+                className="px-2.5 py-1 rounded-lg border border-border bg-background hover:bg-muted text-xs font-semibold text-foreground"
+              >
+                Today
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const d = new Date(calendarDate);
+                  if (viewMode === 'month') d.setMonth(d.getMonth() + 1);
+                  else d.setDate(d.getDate() + 7);
+                  setCalendarDate(d);
+                }}
+                className="p-1.5 rounded-lg border border-border bg-background hover:bg-muted text-foreground"
+                aria-label="Next period"
+              >
+                <ChevronRight className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+
+          {viewMode === 'month' ? (
+            <div className="grid grid-cols-7 gap-1.5 text-xs">
+              {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((day) => (
+                <div key={day} className="py-1.5 text-center font-bold text-muted-foreground uppercase tracking-wider text-[10px]">
+                  {day}
+                </div>
+              ))}
+              {(() => {
+                const year = calendarDate.getFullYear();
+                const month = calendarDate.getMonth();
+                const firstDay = new Date(year, month, 1).getDay();
+                const daysInMonth = new Date(year, month + 1, 0).getDate();
+                const cells = [];
+                for (let i = 0; i < firstDay; i++) cells.push(null);
+                for (let d = 1; d <= daysInMonth; d++) cells.push(new Date(year, month, d));
+
+                return cells.map((cellDate, idx) => {
+                  if (!cellDate) {
+                    return <div key={`empty-${idx}`} className="min-h-[84px] rounded-xl bg-muted/20 border border-border/30" />;
+                  }
+                  const isToday = cellDate.toDateString() === new Date().toDateString();
+                  const dayEvents = filteredInterviews.filter((ev) => {
+                    const evDate = new Date(ev.scheduled_at);
+                    return evDate.toDateString() === cellDate.toDateString();
+                  });
+
+                  return (
+                    <div
+                      key={cellDate.toISOString()}
+                      className={`min-h-[84px] p-1.5 rounded-xl border transition-colors ${
+                        isToday ? 'border-primary bg-primary/5' : 'border-border bg-background/60'
+                      }`}
+                    >
+                      <div className={`text-[11px] font-bold mb-1 ${isToday ? 'text-primary' : 'text-muted-foreground'}`}>
+                        {cellDate.getDate()}
+                      </div>
+                      <div className="space-y-1">
+                        {dayEvents.map((ev) => (
+                          <button
+                            key={ev.id}
+                            type="button"
+                            onClick={() => setSelectedCalendarEvent(ev)}
+                            className={`w-full text-left px-1.5 py-1 rounded text-[10px] font-semibold truncate border ${
+                              ev.status === 'CANCELLED'
+                                ? 'bg-rose-500/10 text-rose-400 border-rose-500/25 line-through'
+                                : ev.status === 'COMPLETED'
+                                ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/25'
+                                : 'bg-indigo-500/15 text-indigo-300 border-indigo-500/30 hover:bg-indigo-500/25'
+                            }`}
+                          >
+                            {new Date(ev.scheduled_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} · {ev.candidate_name}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  );
+                });
+              })()}
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-7 gap-2 text-xs">
+              {(() => {
+                const startOfWeek = new Date(calendarDate);
+                startOfWeek.setDate(calendarDate.getDate() - calendarDate.getDay());
+                return Array.from({ length: 7 }).map((_, idx) => {
+                  const dayDate = new Date(startOfWeek);
+                  dayDate.setDate(startOfWeek.getDate() + idx);
+                  const isToday = dayDate.toDateString() === new Date().toDateString();
+                  const dayEvents = filteredInterviews.filter(
+                    (ev) => new Date(ev.scheduled_at).toDateString() === dayDate.toDateString()
+                  );
+
+                  return (
+                    <div
+                      key={dayDate.toISOString()}
+                      className={`min-h-[160px] p-2 rounded-xl border ${
+                        isToday ? 'border-primary bg-primary/5' : 'border-border bg-background/60'
+                      }`}
+                    >
+                      <div className="pb-1.5 mb-2 border-b border-border/60 flex items-center justify-between">
+                        <span className="font-bold text-muted-foreground text-[11px]">
+                          {dayDate.toLocaleDateString('en-US', { weekday: 'short' })}
+                        </span>
+                        <span className={`text-xs font-extrabold ${isToday ? 'text-primary' : 'text-foreground'}`}>
+                          {dayDate.getDate()}
+                        </span>
+                      </div>
+                      <div className="space-y-1.5">
+                        {dayEvents.length === 0 ? (
+                          <p className="text-[10px] text-muted-foreground/60 italic">No interviews</p>
+                        ) : (
+                          dayEvents.map((ev) => (
+                            <button
+                              key={ev.id}
+                              type="button"
+                              onClick={() => setSelectedCalendarEvent(ev)}
+                              className="w-full text-left p-1.5 rounded-lg bg-indigo-500/15 hover:bg-indigo-500/25 border border-indigo-500/30 text-[10px] space-y-0.5"
+                            >
+                              <div className="font-bold text-indigo-300">
+                                {new Date(ev.scheduled_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                              </div>
+                              <div className="font-semibold text-foreground truncate">{ev.candidate_name}</div>
+                              <div className="text-muted-foreground truncate">{ev.job_title}</div>
+                            </button>
+                          ))
+                        )}
+                      </div>
+                    </div>
+                  );
+                });
+              })()}
+            </div>
+          )}
+        </div>
+      )}
+
       {/* Interviews Table */}
+      {viewMode === 'list' && (
       <div className="admin-table-shell">
         <div className="admin-table-wrapper">
           <table className="admin-table">
@@ -656,6 +898,101 @@ export const AdminInterviewScheduler = ({ className = '' }) => {
           </table>
         </div>
       </div>
+      )}
+
+      {/* ── Calendar Event Details Popup ────────────────────────────────────── */}
+      {selectedCalendarEvent && (
+        <div
+          className="admin-modal-backdrop"
+          role="dialog"
+          aria-modal="true"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setSelectedCalendarEvent(null);
+          }}
+        >
+          <div className="admin-modal-dialog max-w-md">
+            <div className="admin-modal-header">
+              <div className="flex items-center gap-2">
+                <Calendar className="w-4 h-4 text-primary" />
+                <h3 className="text-base font-bold text-foreground">Interview Details</h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelectedCalendarEvent(null)}
+                className="text-muted-foreground hover:text-foreground"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="admin-modal-body space-y-3 text-xs">
+              <div className="p-3 rounded-xl bg-muted/40 border border-border space-y-1">
+                <div className="font-bold text-sm text-foreground">{selectedCalendarEvent.candidate_name}</div>
+                <div className="text-muted-foreground">Position: {selectedCalendarEvent.job_title}</div>
+                <div className="text-muted-foreground">Interviewer: {selectedCalendarEvent.interviewer_name || 'Assigned Panel'}</div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2">
+                <div className="p-2.5 rounded-lg bg-background border border-border">
+                  <span className="text-muted-foreground block text-[10px] uppercase font-bold">Date & Time</span>
+                  <span className="font-semibold text-foreground">
+                    {new Date(selectedCalendarEvent.scheduled_at).toLocaleString()}
+                  </span>
+                </div>
+                <div className="p-2.5 rounded-lg bg-background border border-border">
+                  <span className="text-muted-foreground block text-[10px] uppercase font-bold">Mode</span>
+                  <span className="font-semibold text-foreground">
+                    {isOfflineLink(selectedCalendarEvent.meeting_link) ? 'In-Person (Offline)' : 'Online Video'}
+                  </span>
+                </div>
+              </div>
+
+              <div className="p-2.5 rounded-lg bg-background border border-border">
+                <span className="text-muted-foreground block text-[10px] uppercase font-bold">Meeting Link / Location</span>
+                <span className="font-mono text-[11px] text-primary break-all">
+                  {decodeLocation(selectedCalendarEvent.meeting_link) || '—'}
+                </span>
+              </div>
+
+              <div className="flex items-center justify-end gap-2 pt-2">
+                {selectedCalendarEvent.status !== 'CANCELLED' && selectedCalendarEvent.status !== 'COMPLETED' && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const ev = selectedCalendarEvent;
+                        setSelectedCalendarEvent(null);
+                        openEditModal(ev);
+                      }}
+                      className="btn btn-outline btn-sm text-xs"
+                    >
+                      Edit / Reschedule
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const ev = selectedCalendarEvent;
+                        setSelectedCalendarEvent(null);
+                        setCancellingInterview(ev);
+                      }}
+                      className="btn btn-sm bg-rose-500/15 text-rose-400 border border-rose-500/30 text-xs"
+                    >
+                      Cancel Interview
+                    </button>
+                  </>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setSelectedCalendarEvent(null)}
+                  className="btn btn-primary btn-sm text-xs"
+                >
+                  Close
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* ── Schedule / Edit Interview Modal ────────────────────────────────── */}
       {(isScheduling || editingInterview) && (
@@ -682,6 +1019,12 @@ export const AdminInterviewScheduler = ({ className = '' }) => {
 
             <form onSubmit={handleScheduleSubmit}>
               <div className="admin-modal-body space-y-4">
+                {schedulingConflict && (
+                  <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-400 text-xs flex items-start gap-2">
+                    <AlertTriangle className="w-4 h-4 flex-shrink-0 mt-0.5" />
+                    <span>{schedulingConflict}</span>
+                  </div>
+                )}
                 {editingInterview ? (
                   <div className="p-3 rounded-xl bg-muted/40 border border-border text-xs">
                     <div className="font-bold text-foreground">{editingInterview.candidate_name}</div>

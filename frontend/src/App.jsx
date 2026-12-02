@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
-import { AuthProvider } from './context/AuthContext';
+import { AuthProvider, useAuth } from './context/AuthContext';
 import { ThemeProvider } from './context/ThemeContext';
 import Navbar from './components/common/Navbar';
 import Sidebar from './components/common/Sidebar';
@@ -24,6 +24,8 @@ import HiringAnalyticsPage from './modules/analytics/HiringAnalyticsPage';
 import './App.css';
 
 function AppShell() {
+  const { isAdmin, isHR } = useAuth();
+  const hideSidebar = isAdmin || isHR;
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
     try {
@@ -65,13 +67,15 @@ function AppShell() {
       <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />
 
       <div className="app-layout flex-1 min-h-0 flex overflow-hidden relative">
-        <Sidebar
-          collapsed={sidebarCollapsed}
-          onToggleCollapse={handleToggleSidebar}
-          mobileOpen={mobileSidebarOpen}
-          onCloseMobile={() => setMobileSidebarOpen(false)}
-        />
-        <main className={`app-main-content flex-1 min-w-0 h-full overflow-y-auto overflow-x-hidden relative overscroll-contain ${sidebarCollapsed ? 'sidebar-is-collapsed' : ''}`}>
+        {!hideSidebar && (
+          <Sidebar
+            collapsed={sidebarCollapsed}
+            onToggleCollapse={handleToggleSidebar}
+            mobileOpen={mobileSidebarOpen}
+            onCloseMobile={() => setMobileSidebarOpen(false)}
+          />
+        )}
+        <main className={`app-main-content flex-1 min-w-0 h-full overflow-y-auto overflow-x-hidden relative overscroll-contain ${!hideSidebar && sidebarCollapsed ? 'sidebar-is-collapsed' : ''}`}>
           <Routes>
             {/* Public Routes */}
             <Route path="/" element={<Navigate to="/jobs" replace />} />

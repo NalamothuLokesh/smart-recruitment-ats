@@ -49,6 +49,12 @@ export const UserManagement = ({
   const [roleSaving, setRoleSaving] = useState(false);
   const [togglingUserId, setTogglingUserId] = useState(null);
 
+  // Bulk Selection & Action State
+  const [selectedIds, setSelectedIds] = useState([]);
+  const [bulkRoleTarget, setBulkRoleTarget] = useState('HR');
+  const [bulkConfirmModal, setBulkConfirmModal] = useState(null); // { action: 'activate' | 'deactivate' | 'role', role?: string }
+  const [bulkProcessing, setBulkProcessing] = useState(false);
+
   // Toast Notifications State
   const [toasts, setToasts] = useState([]);
 
@@ -207,6 +213,94 @@ export const UserManagement = ({
 
   const hasActiveFilters = Boolean(searchQuery || roleFilter || statusFilter);
 
+  // Bulk Selection Handlers
+  const handleToggleSelect = (userId) => {
+    setSelectedIds((prev) =>
+      prev.includes(userId) ? prev.filter((id) => id !== userId) : [...prev, userId]
+    );
+  };
+
+  const handleToggleSelectAllPage = (checked) => {
+    const pageIds = paginatedUsers.map((u) => u.id);
+    if (checked) {
+      setSelectedIds((prev) => Array.from(new Set([...prev, ...pageIds])));
+    } else {
+      setSelectedIds((prev) => prev.filter((id) => !pageIds.includes(id)));
+    }
+  };
+
+  const handleRequestBulkAction = (action) => {
+    if (selectedIds.length === 0) return;
+
+    if (action === 'role') {
+      if (!['ADMIN', 'HR', 'CANDIDATE'].includes(bulkRoleTarget)) {
+        addToast('Invalid target role selected.', 'error');
+        return;
+      }
+      if (currentUser && selectedIds.includes(currentUser.id)) {
+        addToast('Security rule: You cannot bulk-modify your own Admin role. Deselect your account first.', 'error');
+        return;
+      }
+      setBulkConfirmModal({ action: 'role', role: bulkRoleTarget });
+      return;
+    }
+
+    if (action === 'deactivate' && currentUser && selectedIds.includes(currentUser.id)) {
+      addToast('Security rule: You cannot deactivate your own Admin account. Deselect your account first.', 'error');
+      return;
+    }
+
+    setBulkConfirmModal({ action });
+  };
+
+  const executeBulkAction = async () => {
+    if (!bulkConfirmModal || selectedIds.length === 0) return;
+    setBulkProcessing(true);
+    let successCount = 0;
+    let failureCount = 0;
+
+    try {
+      const results = await Promise.allSettled(
+        selectedIds.map(async (id) => {
+          if (bulkConfirmModal.action === 'activate') {
+            await onToggleStatus(id, true);
+          } else if (bulkConfirmModal.action === 'deactivate') {
+            await onToggleStatus(id, false);
+          } else if (bulkConfirmModal.action === 'role') {
+            await onUpdateRole(id, bulkConfirmModal.role);
+          }
+        })
+      );
+
+      results.forEach((res) => {
+        if (res.status === 'fulfilled') successCount++;
+        else failureCount++;
+      });
+
+      if (successCount > 0) {
+        const actionLabel =
+          bulkConfirmModal.action === 'activate'
+            ? 'activated'
+            : bulkConfirmModal.action === 'deactivate'
+            ? 'deactivated'
+            : `assigned role ${bulkConfirmModal.role}`;
+        addToast(
+          `Bulk action complete: ${successCount} user(s) ${actionLabel}.${failureCount > 0 ? ` (${failureCount} failed)` : ''}`,
+          failureCount > 0 ? 'info' : 'success'
+        );
+      } else {
+        addToast(`Bulk action failed for all ${failureCount} selected user(s).`, 'error');
+      }
+
+      setSelectedIds([]);
+      setBulkConfirmModal(null);
+    } catch (err) {
+      addToast(err.message || 'Bulk operation encountered an error.', 'error');
+    } finally {
+      setBulkProcessing(false);
+    }
+  };
+
   return (
     <div className={`space-y-4 ${className}`}>
       {/* Search and Filters Bar */}
@@ -331,6 +425,67 @@ export const UserManagement = ({
         </div>
       )}
 
+      {/* Bulk Action Bar */}
+      {selectedIds.length > 0 && (
+        <div className="p-3.5 rounded-xl bg-primary/10 border border-primary/30 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 animate-fadeIn">
+          <div className="flex items-center gap-2.5">
+            <span className="px-2.5 py-1 rounded-full bg-primary text-primary-foreground text-xs font-bold">
+              {selectedIds.length} Selected
+            </span>
+            <span className="text-xs font-semibold text-foreground">
+              Bulk operations apply to all checked user accounts
+            </span>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => handleRequestBulkAction('activate')}
+              className="btn btn-sm bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-400 border border-emerald-500/30 text-xs font-semibold flex items-center gap-1"
+            >
+              <Power className="w-3.5 h-3.5" />
+              <span>Bulk Activate</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => handleRequestBulkAction('deactivate')}
+              className="btn btn-sm bg-rose-500/15 hover:bg-rose-500/25 text-rose-400 border border-rose-500/30 text-xs font-semibold flex items-center gap-1"
+            >
+              <Power className="w-3.5 h-3.5" />
+              <span>Bulk Deactivate</span>
+            </button>
+
+            <div className="flex items-center gap-1.5 pl-2 border-l border-border">
+              <select
+                value={bulkRoleTarget}
+                onChange={(e) => setBulkRoleTarget(e.target.value)}
+                aria-label="Bulk target role"
+                className="px-2.5 py-1.5 rounded-lg text-xs bg-background border border-border text-foreground outline-none focus:ring-2 focus:ring-primary cursor-pointer"
+              >
+                <option value="HR">HR Recruiter</option>
+                <option value="CANDIDATE">Candidate</option>
+                <option value="ADMIN">System Admin</option>
+              </select>
+              <button
+                type="button"
+                onClick={() => handleRequestBulkAction('role')}
+                className="btn btn-primary btn-sm text-xs font-semibold"
+              >
+                Assign Role
+              </button>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setSelectedIds([])}
+              className="text-xs text-muted-foreground hover:text-foreground px-2 py-1"
+            >
+              Clear
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Users Table */}
       <UserTable
         users={paginatedUsers}
@@ -352,6 +507,9 @@ export const UserManagement = ({
         loading={loading}
         togglingUserId={togglingUserId}
         onResetFilters={handleResetFilters}
+        selectedIds={selectedIds}
+        onToggleSelect={handleToggleSelect}
+        onToggleSelectAllPage={handleToggleSelectAllPage}
       />
 
       {/* Role Assignment Modal */}
@@ -378,6 +536,69 @@ export const UserManagement = ({
           onToggleStatus={handleRequestStatusToggle}
           actionLoading={Boolean(togglingUserId)}
         />
+      )}
+
+      {/* ── Bulk Action Confirmation Modal ────────────────────────────────── */}
+      {bulkConfirmModal && (
+        <div
+          className="admin-modal-backdrop"
+          role="dialog"
+          aria-modal="true"
+          onClick={(e) => {
+            if (e.target === e.currentTarget && !bulkProcessing) setBulkConfirmModal(null);
+          }}
+        >
+          <div className="admin-modal-dialog max-w-md">
+            <div className="admin-modal-header bg-primary/10 border-b border-primary/20">
+              <div className="flex items-center gap-2 text-primary">
+                <ShieldAlert className="w-5 h-5" />
+                <h3 className="text-base font-bold text-foreground">Confirm Bulk Operation</h3>
+              </div>
+              <button
+                type="button"
+                disabled={bulkProcessing}
+                onClick={() => setBulkConfirmModal(null)}
+                className="text-muted-foreground hover:text-foreground p-1"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="admin-modal-body space-y-4">
+              <p className="text-xs text-foreground/90 leading-relaxed">
+                You are about to{' '}
+                <strong className="text-foreground">
+                  {bulkConfirmModal.action === 'activate'
+                    ? 'activate'
+                    : bulkConfirmModal.action === 'deactivate'
+                    ? 'deactivate'
+                    : `assign role ${bulkConfirmModal.role} to`}
+                </strong>{' '}
+                <strong className="text-primary">{selectedIds.length} selected user(s)</strong>.
+                All changes will be persisted to the database and recorded in the Audit Trail.
+              </p>
+
+              <div className="flex items-center justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  disabled={bulkProcessing}
+                  onClick={() => setBulkConfirmModal(null)}
+                  className="btn btn-outline btn-sm"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  disabled={bulkProcessing}
+                  onClick={executeBulkAction}
+                  className="btn btn-primary btn-sm"
+                >
+                  {bulkProcessing ? 'Processing...' : `Confirm (${selectedIds.length} Users)`}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
       )}
 
       {/* ── Deactivation Confirmation Modal (W2 Requirement) ──────────────── */}
