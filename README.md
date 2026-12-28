@@ -322,23 +322,35 @@ Key test scenarios:
 
 The analytics engine (`GET /api/v1/analytics/summary`) computes exact recruitment metrics:
 
-| KPI Metric | Exact Mathematical Formula / Denominator | Safe Fallback |
+<!-- | KPI Metric | Exact Mathematical Formula / Denominator | Safe Fallback |
 | :--- | :--- | :---: |
 | **Total Open Jobs** | $\text{COUNT}(\text{jobs where status} = \text{'PUBLISHED'})$ | `0` |
 | **Application Volume** | $\text{COUNT}(\text{applications in filtered scope})$ | `0` |
 | **Applied to Screening Rate** | $\left(\frac{\text{Applications reaching SCREENING}}{\text{Total APPLIED}}\right) \times 100$ | `0.0%` |
 | **Screening to Interview Rate**| $\left(\frac{\text{Applications reaching INTERVIEW}}{\text{Applications reaching SCREENING}}\right) \times 100$ | `0.0%` |
-| **Interview to Selected Rate** | $\left(\frac{\text{Applications reaching SELECTED}}{\text{Applications reaching INTERVIEW}}\right) \times 100$ | `0.0%` |
-| **Selected to Offered Rate** | $\left(\frac{\text{Applications reaching OFFERED}}{\text{Applications reaching SELECTED}}\right) \times 100$ | `0.0%` |
-| **Average Time-to-Hire (Days)**| $\text{AVG}(\text{DATEDIFF}(\text{offer.responded\_at}, \text{application.applied\_at})) \text{ for status} = \text{'ACCEPTED'}$ | `0.0` days |
+| **Interview to Selected Rate** | $\left(\frac{\text{Applications reaching SELECTED}}{\text{Applications reaching INTERVIEW}}\right)\times 100$ | `0.0%` |
+| **Selected to Offered Rate** | $\left(\frac{\text{Applications reaching OFFERED}}{\text{Applications reaching SELECTED}}\right)\times 100$ | `0.0%` |
+| **Average Time-to-Hire (Days)**| $\mathrm{AVG}\left(\mathrm{DATEDIFF}(\text{offer.responded\_at}, \text{application.applied\_at})\right)$
 | **Offer Acceptance Rate** | $\left(\frac{\text{Offers ACCEPTED}}{\text{Total Offers ISSUED}}\right) \times 100$ | `0.0%` |
 | **Notification Delivery SLA** | $\left(\frac{\text{Notifications SENT or SIMULATED}}{\text{Total Notifications Recorded}}\right) \times 100$ | `100.0%` |
 
----
+--- -->
+| KPI Metric | Exact Mathematical Formula / Denominator | Safe Fallback |
+| :--- | :--- | :--- |
+| **Total Open Jobs** | $\text{COUNT}(\text{jobs where status} = \text{'PUBLISHED'})$ | `0` |
+| **Application Volume** | $\text{COUNT}(\text{applications in filtered scope})$ | `0` |
+| **Applied to Screening Rate** | $\left(\frac{\text{Applications reaching SCREENING}}{\text{Total APPLIED}}\right) \times 100$ | `0.0%` |
+| **Screening to Interview Rate** | $\left(\frac{\text{Applications reaching INTERVIEW}}{\text{Applications reaching SCREENING}}\right) \times 100$ | `0.0%` |
+| **Interview to Selected Rate** | $`\left(\frac{\text{Applications reaching SELECTED}}{\text{Applications reaching INTERVIEW}}\right) \times 100`$ | `0.0%` |
+| **Selected to Offered Rate** | $`\left(\frac{\text{Applications reaching OFFERED}}{\text{Applications reaching SELECTED}}\right) \times 100`$ | `0.0%` |
+| **Average Time-to-Hire (Days)** | $`\mathrm{AVG}\left(\mathrm{DATEDIFF}(\text{offer.responded\_at}, \text{application.applied\_at})\right)`$ for status = `ACCEPTED` | `0.0` |
+| **Offer Acceptance Rate** | $\left(\frac{\text{Offers ACCEPTED}}{\text{Total Offers ISSUED}}\right) \times 100$ | `0.0%` |
+| **Notification Delivery SLA** | $\left(\frac{\text{Notifications SENT or SIMULATED}}{\text{Total Notifications Recorded}}\right) \times 100$ | `100.0%` |
+```[cite: 2]
 
 ## 👥 Teammate Division of Responsibility
 
-- **Lokesh Chowdary Nalamothu (Team Lead & Principal Architect)**: Core Express/MySQL backend, migrations, RBAC/JWT security, resume vault & fallback PDFs, Email PIN & Forgot Password OTP, Swagger UI (`/api-docs`), Qveto rebrand, Jest tests & PR integration.
+- **Lokesh Chowdary Nalamothu (Team Lead & Principal Architect Main Branch)**: Core Express/MySQL backend, migrations, RBAC/JWT security, resume vault & fallback PDFs, Email PIN & Forgot Password OTP, Swagger UI (`/api-docs`), Qveto rebrand, Jest tests & PR integration.
 - **Meghana (Member 1 — Candidate Experience & Privacy)**: `CandidateDashboard.jsx`, resume vault, 24h withdrawal & reapply workflow, offer preview modal, interview calendar export (`interviewUtils.js`), and tests.
 - **Mallikarjun Chary (Member 2 — Job Discovery & Requisitions)**: `PublicJobBoard.jsx`, `JobManagementPage.jsx`, requisition CRUD & lifecycle visibility rules.
 - **Deepanshu Bhatt (Member 3 — Recruitment Pipeline & Analytics)**: `HrPipelineBoard.jsx` (6-stage Kanban, inline resume preview modal & API) and `HiringAnalyticsPage.jsx` (inclusive end-date filter & error banner).
