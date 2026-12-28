@@ -29,7 +29,7 @@ const DEFAULT_OFFER_TEMPLATE = `# Formal Offer of Employment
 
 Dear {{candidateName}},
 
-NovaTech Innovations Inc. is thrilled to extend this formal offer of employment for the position of **{{jobTitle}}** ({{employmentType}}).
+Qveto Innovations Inc. is thrilled to extend this formal offer of employment for the position of **{{jobTitle}}** ({{employmentType}}).
 
 ### Compensation & Benefits Package
 - **Base Salary**: \${{salary}} USD gross per annum
@@ -232,7 +232,7 @@ export const AdminOfferGenerator = ({ className = '' }) => {
         </head>
         <body>
           <div class="header">
-            <div class="brand">NovaTech Innovations Inc.</div>
+            <div class="brand">Qveto Innovations Inc.</div>
             <div class="meta">Offer ID: #${offerObj?.id || 'NEW'}<br/>Status: ${offerObj?.status || 'ISSUED'}</div>
           </div>
           <div>${escaped}</div>
@@ -595,7 +595,7 @@ export const AdminOfferGenerator = ({ className = '' }) => {
                   </div>
                   <div className="flex-1 p-6 rounded-xl bg-background border border-border overflow-y-auto shadow-inner space-y-1">
                     <div className="pb-3 mb-3 border-b border-border flex justify-between items-center text-[11px] text-muted-foreground">
-                      <span className="font-bold text-primary">NOVATECH INNOVATIONS INC.</span>
+                      <span className="font-bold text-primary">QVETO INNOVATIONS INC.</span>
                       <span>OFFICIAL EMPLOYMENT OFFER</span>
                     </div>
                     {renderFormattedPreview(previewMarkdown)}

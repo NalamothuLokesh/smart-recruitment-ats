@@ -204,7 +204,7 @@ export const UserDetailsModal = ({
                 <span className="font-semibold uppercase tracking-wider text-[11px]">Organization</span>
               </div>
               <p className="text-xs font-medium text-foreground mt-1 truncate">
-                {user.org_name || 'NovaTech Innovations Inc.'}
+                {user.org_name || 'Qveto Innovations Inc.'}
               </p>
             </div>
           </div>

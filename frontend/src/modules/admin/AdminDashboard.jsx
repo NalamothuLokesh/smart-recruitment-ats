@@ -46,21 +46,21 @@ const SAMPLE_USERS = [
     id: 1,
     org_id: 1,
     full_name: 'Sarah Connor',
-    email: 'admin@novatech.io',
+    email: 'admin@qveto.io',
     role: 'ADMIN',
     is_active: true,
     created_at: '2026-01-02T09:00:00.000Z',
-    org_name: 'NovaTech Innovations Inc.'
+    org_name: 'Qveto Innovations Inc.'
   },
   {
     id: 2,
     org_id: 1,
     full_name: 'David Miller',
-    email: 'hr@novatech.io',
+    email: 'hr@qveto.io',
     role: 'HR',
     is_active: true,
     created_at: '2026-01-03T09:30:00.000Z',
-    org_name: 'NovaTech Innovations Inc.'
+    org_name: 'Qveto Innovations Inc.'
   },
   {
     id: 3,
@@ -70,7 +70,7 @@ const SAMPLE_USERS = [
     role: 'CANDIDATE',
     is_active: true,
     created_at: '2026-01-10T10:15:00.000Z',
-    org_name: 'NovaTech Innovations Inc.'
+    org_name: 'Qveto Innovations Inc.'
   },
   {
     id: 4,
@@ -80,7 +80,7 @@ const SAMPLE_USERS = [
     role: 'CANDIDATE',
     is_active: true,
     created_at: '2026-01-11T11:45:00.000Z',
-    org_name: 'NovaTech Innovations Inc.'
+    org_name: 'Qveto Innovations Inc.'
   },
   {
     id: 5,
@@ -90,7 +90,7 @@ const SAMPLE_USERS = [
     role: 'CANDIDATE',
     is_active: true,
     created_at: '2026-01-12T14:20:00.000Z',
-    org_name: 'NovaTech Innovations Inc.'
+    org_name: 'Qveto Innovations Inc.'
   },
   {
     id: 6,
@@ -100,27 +100,27 @@ const SAMPLE_USERS = [
     role: 'CANDIDATE',
     is_active: true,
     created_at: '2026-01-13T16:00:00.000Z',
-    org_name: 'NovaTech Innovations Inc.'
+    org_name: 'Qveto Innovations Inc.'
   },
   {
     id: 7,
     org_id: 1,
     full_name: 'Jordan Hayes',
-    email: 'jordan.hayes@novatech.io',
+    email: 'jordan.hayes@qveto.io',
     role: 'HR',
     is_active: true,
     created_at: '2026-01-18T11:20:00.000Z',
-    org_name: 'NovaTech Innovations Inc.'
+    org_name: 'Qveto Innovations Inc.'
   },
   {
     id: 8,
     org_id: 1,
     full_name: 'Morgan Vance',
-    email: 'morgan.vance@novatech.io',
+    email: 'morgan.vance@qveto.io',
     role: 'ADMIN',
     is_active: true,
     created_at: '2026-01-20T13:45:00.000Z',
-    org_name: 'NovaTech Innovations Inc.'
+    org_name: 'Qveto Innovations Inc.'
   },
   {
     id: 9,
@@ -130,7 +130,7 @@ const SAMPLE_USERS = [
     role: 'CANDIDATE',
     is_active: false,
     created_at: '2026-01-22T08:30:00.000Z',
-    org_name: 'NovaTech Innovations Inc.'
+    org_name: 'Qveto Innovations Inc.'
   },
   {
     id: 10,
@@ -140,17 +140,17 @@ const SAMPLE_USERS = [
     role: 'CANDIDATE',
     is_active: true,
     created_at: '2026-01-25T15:10:00.000Z',
-    org_name: 'NovaTech Innovations Inc.'
+    org_name: 'Qveto Innovations Inc.'
   },
   {
     id: 11,
     org_id: 1,
     full_name: 'Tariq Al-Mansoor',
-    email: 'tariq.m@novatech.io',
+    email: 'tariq.m@qveto.io',
     role: 'HR',
     is_active: false,
     created_at: '2026-02-01T10:00:00.000Z',
-    org_name: 'NovaTech Innovations Inc.'
+    org_name: 'Qveto Innovations Inc.'
   },
   {
     id: 12,
@@ -160,7 +160,7 @@ const SAMPLE_USERS = [
     role: 'CANDIDATE',
     is_active: true,
     created_at: '2026-02-05T14:15:00.000Z',
-    org_name: 'NovaTech Innovations Inc.'
+    org_name: 'Qveto Innovations Inc.'
   }
 ];
 
@@ -393,7 +393,7 @@ export const AdminDashboard = () => {
               role: res.data.role,
               is_active: true,
               created_at: new Date().toISOString(),
-              org_name: 'NovaTech Innovations Inc.'
+              org_name: 'Qveto Innovations Inc.'
             },
             ...prev
           ]);
@@ -409,7 +409,7 @@ export const AdminDashboard = () => {
           role: newUserData.role,
           is_active: true,
           created_at: new Date().toISOString(),
-          org_name: 'NovaTech Innovations Inc.'
+          org_name: 'Qveto Innovations Inc.'
         };
         setUsers((prev) => [createdUser, ...prev]);
       }
@@ -1184,7 +1184,7 @@ export const AdminDashboard = () => {
                 required
                 value={newUserData.email}
                 onChange={(e) => setNewUserData({ ...newUserData, email: e.target.value })}
-                placeholder="jane.foster@novatech.io"
+                placeholder="jane.foster@qveto.io"
                 className="w-full px-3.5 py-2.5 rounded-lg text-sm bg-background border border-border text-foreground outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-all"
               />
             </div>

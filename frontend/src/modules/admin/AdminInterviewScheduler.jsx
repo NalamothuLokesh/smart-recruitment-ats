@@ -52,7 +52,7 @@ const parseScorecard = (notes) => {
 };
 
 // Helper to encode/decode Offline location in meeting_link URL
-const OFFLINE_PREFIX = 'https://office.novatech.io/in-person?location=';
+const OFFLINE_PREFIX = 'https://office.qveto.io/in-person?location=';
 const isOfflineLink = (link) => typeof link === 'string' && link.startsWith(OFFLINE_PREFIX);
 const decodeLocation = (link) => {
   if (!isOfflineLink(link)) return link || '';
@@ -62,7 +62,7 @@ const decodeLocation = (link) => {
     return link;
   }
 };
-const encodeOfflineLocation = (loc) => `${OFFLINE_PREFIX}${encodeURIComponent(loc.trim() || 'NovaTech HQ')}`;
+const encodeOfflineLocation = (loc) => `${OFFLINE_PREFIX}${encodeURIComponent(loc.trim() || 'Qveto HQ')}`;
 
 export const AdminInterviewScheduler = ({ className = '' }) => {
   const { user: currentUser } = useAuth();
@@ -86,7 +86,7 @@ export const AdminInterviewScheduler = ({ className = '' }) => {
   const [feedbackMsg, setFeedbackMsg] = useState({ text: '', type: 'success' });
 
   // Schedule / Edit Form State
-  const defaultMeetingLink = () => 'https://meet.novatech.io/ats-panel-' + Math.random().toString(36).substring(2, 8);
+  const defaultMeetingLink = () => 'https://meet.qveto.io/ats-panel-' + Math.random().toString(36).substring(2, 8);
   const [scheduleForm, setScheduleForm] = useState({
     applicationId: '',
     interviewerId: currentUser?.id || '',
@@ -94,7 +94,7 @@ export const AdminInterviewScheduler = ({ className = '' }) => {
     durationMinutes: 45,
     mode: 'ONLINE',
     meetingLink: defaultMeetingLink(),
-    location: 'NovaTech HQ - Boardroom A',
+    location: 'Qveto HQ - Boardroom A',
     notes: ''
   });
 
@@ -207,7 +207,7 @@ export const AdminInterviewScheduler = ({ className = '' }) => {
         scheduledAt: '',
         mode: 'ONLINE',
         meetingLink: defaultMeetingLink(),
-        location: 'NovaTech HQ - Boardroom A',
+        location: 'Qveto HQ - Boardroom A',
         notes: ''
       }));
       await loadData();
@@ -274,7 +274,7 @@ export const AdminInterviewScheduler = ({ className = '' }) => {
       durationMinutes: item.duration_minutes || 45,
       mode: offline ? 'OFFLINE' : 'ONLINE',
       meetingLink: offline ? defaultMeetingLink() : item.meeting_link || '',
-      location: offline ? decodeLocation(item.meeting_link) : 'NovaTech HQ - Boardroom A',
+      location: offline ? decodeLocation(item.meeting_link) : 'Qveto HQ - Boardroom A',
       notes: ''
     });
   };
@@ -392,7 +392,7 @@ export const AdminInterviewScheduler = ({ className = '' }) => {
                 durationMinutes: 45,
                 mode: 'ONLINE',
                 meetingLink: defaultMeetingLink(),
-                location: 'NovaTech HQ - Boardroom A',
+                location: 'Qveto HQ - Boardroom A',
                 notes: ''
               });
               setIsScheduling(true);
@@ -826,7 +826,7 @@ export const AdminInterviewScheduler = ({ className = '' }) => {
                       required
                       value={scheduleForm.location}
                       onChange={(e) => setScheduleForm({ ...scheduleForm, location: e.target.value })}
-                      placeholder="e.g. NovaTech HQ, Floor 4, Room B"
+                      placeholder="e.g. Qveto HQ, Floor 4, Room B"
                       className="w-full px-3 py-2 rounded-lg text-sm bg-card border border-border text-foreground outline-none focus:ring-1 focus:ring-primary"
                     />
                   </div>

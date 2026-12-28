@@ -185,14 +185,14 @@ export const LoginPage = () => {
           <div className="demo-buttons-grid">
             <button
               type="button"
-              onClick={() => fillCredentials('admin@novatech.io')}
+              onClick={() => fillCredentials('admin@qveto.io')}
               className="demo-pill-btn"
             >
               System Admin
             </button>
             <button
               type="button"
-              onClick={() => fillCredentials('hr@novatech.io')}
+              onClick={() => fillCredentials('hr@qveto.io')}
               className="demo-pill-btn"
             >
               HR Lead

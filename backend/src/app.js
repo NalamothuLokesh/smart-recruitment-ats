@@ -1,14 +1,32 @@
 const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
+const swaggerUi = require('swagger-ui-express');
 const apiRoutes = require('./routes');
+const openapiSpec = require('./docs/openapi');
 const { notFoundHandler, errorHandler } = require('./middleware/errorHandler');
 const config = require('./config/env');
 
 const app = express();
 
-// Security HTTP headers
-app.use(helmet());
+// Security HTTP headers (relax CSP only for Swagger UI assets on /api-docs)
+const defaultHelmet = helmet();
+const swaggerHelmet = helmet({
+  contentSecurityPolicy: {
+    directives: {
+      defaultSrc: ["'self'"],
+      scriptSrc: ["'self'", "'unsafe-inline'"],
+      styleSrc: ["'self'", "'unsafe-inline'"],
+      imgSrc: ["'self'", 'data:']
+    }
+  }
+});
+app.use((req, res, next) => {
+  if (req.path.startsWith('/api-docs')) {
+    return swaggerHelmet(req, res, next);
+  }
+  return defaultHelmet(req, res, next);
+});
 
 // CORS Configuration
 const allowedOrigins = [
@@ -36,6 +54,17 @@ app.use(
 // Body Parsers
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
+
+// Mount Interactive API Docs (Swagger UI)
+app.get('/api-docs.json', (req, res) => res.json(openapiSpec));
+app.use(
+  '/api-docs',
+  swaggerUi.serve,
+  swaggerUi.setup(openapiSpec, {
+    customSiteTitle: 'Smart ATS API Docs',
+    swaggerOptions: { persistAuthorization: true }
+  })
+);
 
 // Mount API Version 1
 app.use('/api/v1', apiRoutes);

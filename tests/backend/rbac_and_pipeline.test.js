@@ -36,13 +36,13 @@ describe('ATS Backend Security, RBAC & Pipeline Test Suite', () => {
   beforeAll(() => {
     // Generate valid test JWTs
     adminToken = jwt.sign(
-      { id: 1, role: 'ADMIN', email: 'admin@novatech.io' },
+      { id: 1, role: 'ADMIN', email: 'admin@qveto.io' },
       config.JWT_SECRET,
       { expiresIn: '1h' }
     );
 
     hrToken = jwt.sign(
-      { id: 2, role: 'HR', email: 'hr@novatech.io' },
+      { id: 2, role: 'HR', email: 'hr@qveto.io' },
       config.JWT_SECRET,
       { expiresIn: '1h' }
     );
@@ -101,7 +101,7 @@ describe('ATS Backend Security, RBAC & Pipeline Test Suite', () => {
     test('HR should successfully transition application stage and create audit log', async () => {
       // 1. requireAuth user check
       db.query.mockResolvedValueOnce([
-        [{ id: 2, org_id: 1, full_name: 'David Miller', email: 'hr@novatech.io', role: 'HR', is_active: 1 }]
+        [{ id: 2, org_id: 1, full_name: 'David Miller', email: 'hr@qveto.io', role: 'HR', is_active: 1 }]
       ]);
 
       // 2. Application lookup in transitionStage
@@ -179,7 +179,7 @@ describe('ATS Backend Security, RBAC & Pipeline Test Suite', () => {
     test('Analytics summary handles 0 applications and empty pipeline safely without NaN or 500', async () => {
       // 1. requireAuth user check for HR
       db.query.mockResolvedValueOnce([
-        [{ id: 2, org_id: 1, full_name: 'David Miller', email: 'hr@novatech.io', role: 'HR', is_active: 1 }]
+        [{ id: 2, org_id: 1, full_name: 'David Miller', email: 'hr@qveto.io', role: 'HR', is_active: 1 }]
       ]);
 
       // 2. Open jobs count (0)

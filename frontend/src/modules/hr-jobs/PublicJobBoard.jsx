@@ -136,7 +136,7 @@ export const PublicJobBoard = () => {
       {/* Hero Banner */}
       <div className="bg-indigo-900 text-white rounded-2xl p-8 mb-8 shadow-sm relative overflow-hidden">
         <div className="max-w-2xl relative z-10">
-          <span className="text-xs font-bold uppercase tracking-wider text-indigo-300">Careers at NovaTech</span>
+          <span className="text-xs font-bold uppercase tracking-wider text-indigo-300">Careers at Qveto</span>
           <h1 className="text-3xl font-extrabold tracking-tight mt-1 mb-3">
             Build the Future of Intelligent Systems
           </h1>

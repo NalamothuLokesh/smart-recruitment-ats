@@ -65,11 +65,13 @@ Adapted directly from the **CodeSense Design System**, Smart ATS delivers a cohe
 
 ## ✨ Key Features
 
-- **⚡ 6-Stage Recruiter Kanban Workflow**: Drag-and-drop or modal-driven stage promotion with required rejection rationales and interview triggers.
-- **🔒 Enterprise RBAC & Security**: Strict JWT Bearer token authentication with role enforcement (`ADMIN`, `HR`, `CANDIDATE`).
-- **📁 Multer Private Resume Vault**: Strict MIME-type checking (PDF, DOC, DOCX) and 5MB payload limits with zero public asset exposure.
-- **📊 Mathematical Recruitment Analytics**: Real-time conversion funnel calculation with bulletproof zero-division safeguards (`0.0%` fallbacks).
-- **📝 Automated Audit Trail**: Every stage change, job state transition, and user permission modification writes to an immutable database audit log.
+- **⚡ 6-Stage Recruiter Kanban Workflow**: Frameless Kanban pipeline with search/filtering, stage transitions, mandatory audit notes, and inline PDF resume preview.
+- **🔒 Enterprise RBAC & Security**: Strict JWT Bearer token authentication with role enforcement (`ADMIN`, `HR`, `CANDIDATE`), 6-digit email PIN registration modal, and OTP password reset.
+- **📁 Multer Private Resume Vault**: Strict MIME-type checking (PDF, DOC, DOCX), 5MB payload limits, inline preview, authenticated download, transactional deletion with rollback, and zero public asset exposure.
+- **↩️ Ethical Withdrawal & Reapplication**: Candidates can withdraw unreviewed applications within 24 hours (with optional reason), hide withdrawn cards, and reapply cleanly while HR retains full history.
+- **📘 Interactive Swagger / OpenAPI 3.0 Docs**: Live API explorer at `http://localhost:5000/api-docs` and raw OpenAPI JSON at `/api-docs.json`.
+- **📊 Mathematical Recruitment Analytics**: Real-time conversion funnel calculation with inclusive end-date filtering and zero-division safeguards.
+- **📝 Automated Audit Trail**: Every stage change, offer decision, and withdrawal writes to an immutable database audit log.
 - **🎯 1-Click Demo Account Quick-Fill**: Instant demo credential fill on the login screen for System Admin, HR Lead, and Candidate.
 
 ---
@@ -270,7 +272,10 @@ npm run dev
 # Frontend boots on http://localhost:5173
 ```
 
-Open your browser at: **`http://localhost:5173`**
+Open your browser at:
+- **Web App**: **`http://localhost:5173`**
+- **REST API**: **`http://localhost:5000/api/v1`**
+- **Swagger UI (Interactive API Docs)**: **`http://localhost:5000/api-docs`** (`http://localhost:5000/api-docs.json`)
 
 ---
 
@@ -280,8 +285,8 @@ All seeded demo accounts share the standard password: **`Password123!`**
 
 | Role | Email | Password | Permissions & Views Accessible |
 | :--- | :--- | :--- | :--- |
-| **System Admin** | `admin@novatech.io` | `Password123!` | Full Admin Console (`/admin`), User Directory, Role Alterations, System Audit Logs, Analytics. |
-| **HR Lead** | `hr@novatech.io` | `Password123!` | Job Management (`/hr/jobs`), Candidate Pipeline (`/pipeline`), Interviews (`/interviews`), Offers (`/offers`), Analytics (`/analytics`). |
+| **System Admin** | `admin@qveto.io` | `Password123!` | Full Admin Console (`/admin`), User Directory, Role Alterations, System Audit Logs, Analytics. |
+| **HR Lead** | `hr@qveto.io` | `Password123!` | Job Management (`/hr/jobs`), Candidate Pipeline (`/pipeline`), Interviews (`/interviews`), Offers (`/offers`), Analytics (`/analytics`). |
 | **Candidate 1** | `alex.rivera@example.com` | `Password123!` | Candidate Portal (`/candidate`), Stage Tracker, Resume Vault, Offer Acceptance (`OFFERED` stage). |
 | **Candidate 2** | `elena.rostova@example.com` | `Password123!` | Candidate Portal (`/candidate`), Applied to Lead Cloud DevOps (`SELECTED` stage). |
 | **Candidate 3** | `priya.sharma@example.com` | `Password123!` | Candidate Portal (`/candidate`), Interview Scheduled (`INTERVIEW` stage). |
@@ -292,17 +297,25 @@ All seeded demo accounts share the standard password: **`Password123!`**
 
 ## 🧪 Automated Testing & Verification
 
-The test suite validates RBAC security, state machine transitions, and analytics safety:
+The test suite validates RBAC security, state machine transitions, offer/withdrawal workflows, resume deletion safety, and analytics calculations:
 
 ```bash
-# Run backend tests from root
+# Run backend Jest tests from root (22/22 passing)
 npm run test:backend
+
+# Run frontend unit tests (5/5 passing)
+npm --prefix frontend test
+
+# Build frontend for production
+npm run frontend:build
 ```
 
 Key test scenarios:
-1. **Unauthorized Role Denial (403)**: Asserts that candidates and unauthenticated requests are rejected when accessing administrative or recruiter endpoints.
-2. **Valid Stage Transition + Mandatory Audit Log**: Confirms that stage promotions persist an immutable record into `audit_logs`.
+1. **Unauthorized Role Denial (401 / 403)**: Asserts that candidates and unauthenticated requests are rejected from administrative or recruiter endpoints.
+2. **Valid Stage Transition + Mandatory Audit Log**: Confirms that stage promotions persist an immutable record into `application_audit_logs`.
 3. **Hiring Analytics Empty-State Safety**: Guarantees zero-division safety and absence of `NaN` or `Infinity` when calculating recruitment rates.
+4. **Withdrawals, Reapplication & Offer Decisions**: Verifies 24h withdrawal window, dismissal, trigger-guarded reapplication, and cross-candidate offer protection.
+5. **Transactional Resume Deletion**: Confirms owner-only deletion and automatic file rollback if the database operation fails.
 
 ---
 
@@ -326,38 +339,43 @@ The analytics engine (`GET /api/v1/analytics/summary`) computes exact recruitmen
 
 ## 👥 Teammate Division of Responsibility
 
-### Zero Merge Conflict Architecture
-- **Principal Architect**: Owns Backend API, Database Migrations, RBAC Middleware, Design System Integration, and Central API Client.
-- **Teammate 1 (Candidate Experience & Public Portal)**:
-  - `src/modules/candidate/CandidateDashboard.jsx` (Application timeline, resume upload, offer decisions)
-  - `src/modules/hr-jobs/PublicJobBoard.jsx` (Public job catalog, search filters, 1-click apply)
-- **Teammate 2 (Recruiter Pipeline & Requisitions)**:
-  - `src/modules/hr-jobs/JobManagementPage.jsx` (Requisition publishing lifecycle: DRAFT/PUBLISHED/CLOSED)
-  - `src/modules/hr-pipeline/HrPipelineBoard.jsx` (6-stage Kanban board, candidate detail drawer)
-- **Teammate 3 (Interviews, Offers & Onboarding)**:
-  - `src/modules/interviews-offers/InterviewSchedulerPage.jsx` (Virtual interview booking, scorecards)
-  - `src/modules/interviews-offers/OfferOnboardingPage.jsx` (Formal offer generator, onboarding checklist)
-- **Teammate 4 (Administration & Analytics)**:
-  - `src/modules/admin/AdminDashboard.jsx` (User directory, RBAC provisioning, audit logs)
-  - `src/modules/analytics/HiringAnalyticsPage.jsx` (Executive KPIs, visual conversion funnel)
+- **Lokesh Chowdary Nalamothu (Team Lead & Principal Architect)**: Core Express/MySQL backend, migrations, RBAC/JWT security, resume vault & fallback PDFs, Email PIN & Forgot Password OTP, Swagger UI (`/api-docs`), Qveto rebrand, Jest tests & PR integration.
+- **Meghana (Member 1 — Candidate Experience & Privacy)**: `CandidateDashboard.jsx`, resume vault, 24h withdrawal & reapply workflow, offer preview modal, interview calendar export (`interviewUtils.js`), and tests.
+- **Mallikarjun Chary (Member 2 — Job Discovery & Requisitions)**: `PublicJobBoard.jsx`, `JobManagementPage.jsx`, requisition CRUD & lifecycle visibility rules.
+- **Deepanshu Bhatt (Member 3 — Recruitment Pipeline & Analytics)**: `HrPipelineBoard.jsx` (6-stage Kanban, inline resume preview modal & API) and `HiringAnalyticsPage.jsx` (inclusive end-date filter & error banner).
+- **Shubham (Member 4 — Administration & Operations)**: `AdminDashboard.jsx`, user/role management, audit log viewer, RBAC verification console, interview scorecards, offer generator & onboarding tracker.
 
 ---
 
 ## 🔌 API Contract Reference
 
+Interactive OpenAPI 3.0.3 documentation with **39 operations across 33 paths** is served live at `http://localhost:5000/api-docs` (raw spec: `/api-docs.json`). Key routes include:
+
 | Method | Endpoint | Description | Role Required |
 | :--- | :--- | :--- | :--- |
-| `POST` | `/api/v1/auth/register` | Register candidate account | Public |
+| `GET` | `/api/v1/health` | Service liveness check | Public |
+| `POST` | `/api/v1/auth/register` | Register candidate account (with PIN check) | Public |
+| `POST` | `/api/v1/auth/send-verification-otp` | Send 6-digit registration email PIN | Public |
+| `POST` | `/api/v1/auth/verify-pin` | Verify 6-digit email PIN | Public |
+| `POST` | `/api/v1/auth/forgot-password` | Request password reset OTP | Public |
+| `POST` | `/api/v1/auth/reset-password` | Verify OTP & set new password | Public |
 | `POST` | `/api/v1/auth/login` | Authenticate user & issue JWT | Public |
 | `GET` | `/api/v1/auth/me` | Fetch authenticated user profile | Authenticated |
 | `GET` | `/api/v1/jobs` | Browse published or managed jobs | Public / HR / Admin |
 | `POST` | `/api/v1/jobs` | Create new job requisition | HR / Admin |
-| `POST` | `/api/v1/applications/apply` | Submit job application with resume | Candidate |
-| `GET` | `/api/v1/applications/pipeline`| Fetch Kanban applications by stage | HR / Admin |
-| `PATCH`| `/api/v1/applications/:id/stage`| Transition application stage | HR / Admin |
+| `POST` | `/api/v1/candidates/resume` | Upload private resume (PDF/DOC/DOCX, 5MB) | Candidate |
+| `GET` | `/api/v1/candidates/resume/:id/preview` | Inline private resume preview | Owner / HR / Admin |
+| `GET` | `/api/v1/candidates/resume/:id/download` | Secure private resume download | Owner / HR / Admin |
+| `DELETE`| `/api/v1/candidates/resume/:id` | Delete own resume & stored file | Candidate |
+| `POST` | `/api/v1/applications` | Submit job application with resume | Candidate |
+| `GET` | `/api/v1/applications/my` | View own applications & timeline | Candidate |
+| `PATCH`| `/api/v1/applications/:id/withdraw` | Withdraw unreviewed app (24h window) | Candidate |
+| `PATCH`| `/api/v1/applications/:id/dismiss` | Hide withdrawn application card | Candidate |
+| `GET` | `/api/v1/applications` | Fetch filtered pipeline applications | HR / Admin |
+| `PATCH`| `/api/v1/applications/:id/stage` | Transition stage + audit log | HR / Admin |
 | `POST` | `/api/v1/interviews` | Schedule interview round | HR / Admin |
 | `POST` | `/api/v1/offers` | Issue employment offer | HR / Admin |
-| `PATCH`| `/api/v1/offers/:id/respond`| Accept or decline offer | Candidate |
+| `PATCH`| `/api/v1/offers/:id/respond` | Accept or decline offer | Candidate |
 | `GET` | `/api/v1/analytics/summary` | Fetch executive hiring KPIs | HR / Admin |
 | `GET` | `/api/v1/admin/users` | List all system accounts | Admin |
 | `GET` | `/api/v1/admin/audit-logs` | Fetch system audit log trail | Admin |

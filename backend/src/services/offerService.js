@@ -93,7 +93,7 @@ class OfferService {
       await notificationService.sendNotification({
         recipientEmail: app.candidate_email,
         eventType: 'OFFER_ISSUED',
-        subject: `Employment Offer from NovaTech: ${app.job_title}`,
+        subject: `Employment Offer from Qveto: ${app.job_title}`,
         payload: {
           offerId,
           jobTitle: app.job_title,

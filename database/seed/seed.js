@@ -80,8 +80,8 @@ async function runSeed() {
       const seedSql = fs.readFileSync(seedPath, 'utf8');
       await connection.query(seedSql);
       console.log('✅ Database seeded successfully with demo accounts:');
-      console.log('   - Admin:     admin@novatech.io       / Password123!');
-      console.log('   - HR Lead:   hr@novatech.io          / Password123!');
+      console.log('   - Admin:     admin@qveto.io          / Password123!');
+      console.log('   - HR Lead:   hr@qveto.io             / Password123!');
       console.log('   - Candidate: alex.rivera@example.com / Password123!');
       console.log('   - Candidate: elena.rostova@example.com / Password123!');
       console.log('   - Candidate: marcus.chen@example.com  / Password123!');
