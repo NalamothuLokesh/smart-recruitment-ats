@@ -1,5 +1,5 @@
 /* ══════════════════════════════════════════════════════════════════════════
-   SMART ATS DESIGN SYSTEM — ADAPTED FROM CODESENSE TEMPLATE
+   SMART ATS DESIGN SYSTEM
    Palette: GitHub Dark (#0d1117) & Clean Light (#F6F8FB) with Indigo Gradients
    Typography: Inter, JetBrains Mono
    Component System: High-contrast, glassmorphic, accessible shadcn aesthetic
@@ -669,7 +669,7 @@
 }
 
 /* ══════════════════════════════════════════════════════════════════════════
-   BUTTON SYSTEM (Codesense & Linear aesthetic)
+   BUTTON SYSTEM (Modern Linear-inspired aesthetic)
    ══════════════════════════════════════════════════════════════════════════ */
 .btn {
   display: inline-flex;
@@ -902,7 +902,7 @@
 }
 
 /* ══════════════════════════════════════════════════════════════════════════
-   AUTHENTICATION PAGES (Codesense auth-page / auth-card)
+   AUTHENTICATION PAGES (auth-page / auth-card)
    ══════════════════════════════════════════════════════════════════════════ */
 .auth-page {
   min-height: calc(100vh - 68px);

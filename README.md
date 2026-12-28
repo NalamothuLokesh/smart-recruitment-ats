@@ -2,7 +2,7 @@
 
 > **Enterprise-Grade Smart Recruitment & Applicant Tracking System**
 
-Smart ATS is a production-structured, full-stack recruitment platform engineered for high-velocity hiring teams, candidates, and administrators. Built with a modern, high-contrast React (Vite) frontend adapted from the **CodeSense** design system, an Express.js REST gateway, private Multer disk storage, and a normalized MySQL 8.0 relational database with strict role-based access control (RBAC).
+Smart ATS is a production-structured, full-stack recruitment platform engineered for high-velocity hiring teams, candidates, and administrators. Built with a modern, high-contrast React (Vite) frontend, an Express.js REST gateway, private Multer disk storage, and a normalized MySQL 8.0 relational database with strict role-based access control (RBAC).
 
 ---
 
@@ -21,7 +21,6 @@ Smart ATS is a production-structured, full-stack recruitment platform engineered
 - [Executive Hiring KPIs & Metrics](#-executive-hiring-kpis--metrics)
 - [Teammate Division of Responsibility](#-teammate-division-of-responsibility)
 - [API Contract Reference](#-api-contract-reference)
-- [License & Attribution](#-license--attribution)
 
 ---
 
@@ -40,7 +39,7 @@ Modern technical recruitment demands strict role separation, seamless candidate 
 
 ## 🎨 Application UI Tour & Shell Architecture
 
-Adapted directly from the **CodeSense Design System**, Smart ATS delivers a cohesive developer-grade experience:
+Smart ATS delivers a cohesive, high-contrast developer-grade experience:
 
 ### 1. Dual-Theme Engine (GitHub Dark & Clean Light)
 - **GitHub Dark (`#0d1117`)**: High-contrast, accessibility-focused dark palette with glowing accents and subtle ambient mesh glows.
@@ -80,7 +79,7 @@ Adapted directly from the **CodeSense Design System**, Smart ATS delivers a cohe
 
 ```mermaid
 flowchart TD
-    subgraph Client ["Frontend Shell (React 18 + Vite + CodeSense Template)"]
+    subgraph Client ["Frontend Shell (React 18 + Vite)"]
         UI_Nav["Glassmorphic Navbar & Command Palette (Ctrl+K)"]
         UI_Sidebar["Collapsible Application Sidebar"]
         UI_Guest["Public Job Board (/jobs)"]
@@ -143,7 +142,7 @@ flowchart TD
 | Layer | Technologies |
 | :--- | :--- |
 | **Frontend Framework** | React 18, Vite 6, React Router DOM 6 |
-| **Design System & Styling**| CodeSense Design System, Tailwind CSS, Custom CSS Variables, Lucide Icons |
+| **Design System & Styling**| Tailwind CSS, Custom CSS Variables, Lucide Icons |
 | **Backend Runtime** | Node.js (v18+), Express.js 4.x |
 | **Authentication & Security**| JWT (JSON Web Tokens), bcryptjs, Role-Based Access Control (RBAC) |
 | **File Storage** | Multer Private Disk Storage (MIME validated, non-public directory) |
@@ -175,7 +174,7 @@ E:\SR&ATS\
 │   │   ├── context/         # AuthContext.jsx, ThemeContext.jsx
 │   │   ├── modules/         # Domain views (Candidate, HR Pipeline, Interviews, Admin, Analytics)
 │   │   ├── App.jsx          # Root application shell with collapsible sidebar & router
-│   │   ├── App.css          # CodeSense template design system & responsive layout
+│   │   ├── App.css          # Application design system & responsive layout
 │   │   └── index.css        # Themed CSS variables, base resets, scrollbar, dark mode bridge
 │   ├── index.html           # Inter & JetBrains Mono font links, meta headers
 │   └── vite.config.js       # Vite configuration with backend proxy
@@ -382,5 +381,4 @@ Interactive OpenAPI 3.0.3 documentation with **39 operations across 33 paths** i
 
 ---
 
-## 📄 License & Attribution
-Developed as an enterprise software engineering solution adhering to the **CodeSense** template specifications.
+
